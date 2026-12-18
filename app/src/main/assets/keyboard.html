@@ -1,0 +1,1019 @@
+<!DOCTYPE html>
+<html lang="ru"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>Клавиатура со шрифтами</title>
+<style>
+:root{--top:#17171a;--bg:#000;--key:#2b2b2e;--fn:#19191c;--tx:#f7f7f7;--sub:#b9b9be;--ac:#5b8cf5;--u:min(.0926vw,.45px)}
+:root.light{--top:#f0f1f4;--bg:#e6e7eb;--key:#fff;--fn:#d2d5db;--tx:#17181a;--sub:#5f636b;--ac:#2f6be6}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;overflow:hidden}
+body{display:flex;flex-direction:column;background:var(--bg);color:var(--tx);font-family:system-ui,sans-serif;user-select:none;-webkit-user-select:none}
+svg{fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+#top{flex:1;display:flex;flex-direction:column;padding:12px;gap:8px;min-height:60px}
+textarea{flex:1;width:100%;resize:none;border:1px solid var(--key);border-radius:20px;padding:12px 16px;font:20px system-ui,sans-serif;background:var(--top);color:var(--tx);user-select:text;-webkit-user-select:text}
+#copy{align-self:flex-end;border:0;border-radius:20px;padding:9px 20px;background:var(--ac);color:#fff;font-size:15px}
+#kb{position:relative;overflow:hidden;overflow:clip;flex:none;height:calc(864*var(--u)*var(--kh,1));display:flex;flex-direction:column;background:var(--bg);touch-action:manipulation}
+body.ime #top{display:none}
+body.ime #kb{height:100%}
+#bar{flex:0 0 13.4%;display:flex;align-items:center;justify-content:space-between;padding:0 3.4%;background:var(--top);min-height:0}
+#bar button{height:73%;aspect-ratio:1;border:0;border-radius:50%;background:var(--key);color:var(--tx);display:flex;align-items:center;justify-content:center}
+#bar button.on{background:var(--ac);color:#fff}
+#bar svg{width:58%;height:58%}
+#bar b{font-size:calc(38*var(--u));font-weight:600}
+#main{flex:1;display:flex;flex-direction:column;min-height:0;padding:.6% 0 1.5%}
+.row{display:flex;justify-content:center;flex:150 1 0;min-height:0;padding:0 1.45%}
+.row.num{flex-grow:130}
+.k{flex:100 1 0;min-width:0;position:relative;border:0;background:none;padding:calc(17*var(--u)) calc(7*var(--u));color:var(--tx);touch-action:none;font-family:inherit}
+body.ime .k{padding-top:1.9vh;padding-bottom:1.9vh}
+.k span{display:flex;align-items:center;justify-content:center;height:100%;border-radius:calc(18*var(--u));background:var(--key);font-size:calc(58*var(--u));white-space:nowrap;overflow:hidden}
+.k small{position:absolute;top:calc(22*var(--u));right:calc(20*var(--u));font-size:calc(29*var(--u));color:var(--sub)}
+.k svg{width:calc(62*var(--u));height:calc(62*var(--u))}
+.k.fn span{background:var(--fn);font-size:calc(46*var(--u))}
+.k.space span{font-size:calc(38*var(--u))}
+.k.hit span{filter:brightness(1.6);transform:scale(.96)}
+:root.light .k.hit span{filter:brightness(.82)}
+.k.on{color:var(--ac)}
+.k.lock svg{fill:currentColor}
+#grid,.list{flex:1;overflow-y:auto;min-height:0}
+#grid{display:grid;grid-template-columns:repeat(2,1fr);grid-auto-rows:42px;gap:4px;padding:4px 8px;align-content:start}
+.list{padding:0 8px 4px}
+.list h3{position:sticky;top:0;z-index:1;background:var(--bg);color:var(--sub);font-size:13px;font-weight:600;padding:8px 6px 5px}
+.cells{display:grid;grid-template-columns:repeat(8,1fr);grid-auto-rows:42px;gap:4px}
+.cells.wide{grid-template-columns:repeat(2,1fr)}
+.list section{content-visibility:auto;contain-intrinsic-size:auto 300px}
+#grid button,.cells button{border:0;border-radius:8px;background:var(--key);color:var(--tx);font-size:20px;overflow:hidden;white-space:nowrap}
+.emoji .cells button{background:none;font-size:27px}
+#grid button,.cells.wide button{font-size:15px}
+#bar,#main{position:relative;z-index:1}
+.glow{position:absolute;z-index:0;width:calc(300*var(--u));height:calc(300*var(--u));margin:calc(-150*var(--u));border-radius:50%;opacity:0;pointer-events:none}
+.pop{position:fixed;z-index:9;width:calc(160*var(--u));height:calc(200*var(--u));display:flex;align-items:center;justify-content:center;border-radius:calc(30*var(--u));background:var(--key);color:var(--tx);font-size:calc(84*var(--u));box-shadow:0 4px 18px #0008;pointer-events:none;white-space:nowrap}
+
+/* Liquid Glass: прозрачная клавиатура без подложки, клавиши из блюра, бликов и светлой кромки */
+:root.glass body:not(.ime){background:radial-gradient(circle at 16% 82%,#8a4a35 0,#0000 30%),radial-gradient(circle at 86% 72%,#2f4f9a 0,#0000 32%),radial-gradient(circle at 52% 100%,#6b2f7a 0,#0000 34%),radial-gradient(circle at 62% 24%,#1c6b66 0,#0000 30%),#0c0e15}
+:root.glass.light body:not(.ime){background:radial-gradient(circle at 16% 80%,#ffb48f 0,#0000 32%),radial-gradient(circle at 86% 70%,#8fb4ff 0,#0000 34%),radial-gradient(circle at 52% 100%,#f0a6ff 0,#0000 36%),radial-gradient(circle at 62% 24%,#8de8dc 0,#0000 32%),#eef0f7}
+:root.glass body.ime{background:transparent}
+:root.glass #kb,:root.glass #bar{background:transparent}
+:root.glass textarea{background:#ffffff14;border-color:#ffffff2e;-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px)}
+:root.glass .k span,:root.glass #bar button,:root.glass .cells button,:root.glass #grid button,:root.glass .card,:root.glass .pop,:root.glass .seg button,:root.glass .hk button{
+  background:linear-gradient(135deg,#ffffff38,#ffffff0d 38%,#ffffff08 62%,#ffffff2b);
+  -webkit-backdrop-filter:blur(12px) saturate(1.35) brightness(1.08);backdrop-filter:blur(12px) saturate(1.35) brightness(1.08);
+  box-shadow:inset 0 0 0 1px #ffffff1f,inset 2px 2px 1px -1.5px #ffffffd9,inset -2px -2px 1px -1.5px #ffffff88,inset 0 0 16px #ffffff14,0 8px 18px #00000030}
+:root.glass .k span{border-radius:calc(30*var(--u))}
+:root.glass .k.fn span{background:linear-gradient(135deg,#ffffff26,#ffffff05 45%,#ffffff1c),#00000040}
+:root.glass .k.hit span{background:linear-gradient(135deg,#ffffff70,#ffffff2e 45%,#ffffff55);filter:none;transform:scale(1.06)}
+:root.glass #bar button.on{background:linear-gradient(135deg,#ffffff55,#0000 60%),var(--ac)}
+:root.glass .emoji .cells button{background:none;box-shadow:none;-webkit-backdrop-filter:none;backdrop-filter:none}
+:root.glass .list h3{background:#0000;-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px)}
+:root.glass.light .k span,:root.glass.light #bar button,:root.glass.light .cells button,:root.glass.light #grid button,:root.glass.light .card,:root.glass.light .pop,:root.glass.light .seg button,:root.glass.light .hk button{
+  background:linear-gradient(135deg,#ffffffd9,#ffffff55 40%,#ffffff40 62%,#ffffffcc);
+  box-shadow:inset 0 0 0 1px #ffffffb3,inset 2px 2px 1px -1.5px #fff,inset -2px -2px 1px -1.5px #fff,inset 0 0 14px #ffffff66,0 6px 16px #3a468033}
+:root.glass.light .k.fn span{background:linear-gradient(135deg,#ffffffaa,#ffffff30 50%,#ffffff88),#aab2cc40}
+:root.glass.light .k.hit span{background:linear-gradient(135deg,#fff,#ffffffaa);filter:none}
+:root.glass.light #bar button.on{background:linear-gradient(135deg,#ffffff66,#0000 60%),var(--ac)}
+:root.glass.light .emoji .cells button{background:none;box-shadow:none}
+/* настройки */
+#settings{flex:1;overflow-y:auto;padding:8px 10px;min-height:0}
+.card{display:flex;align-items:center;justify-content:space-between;gap:10px;width:100%;margin-bottom:8px;padding:12px 16px;border:0;border-radius:22px;background:var(--key);color:var(--tx);font:16px system-ui,sans-serif;text-align:left}
+.sw{flex:none;position:relative;width:64px;height:30px;border-radius:15px;background:#78788052;transition:background-color .2s}
+.sw::after{content:"";position:absolute;top:2px;left:2px;width:39px;height:26px;border-radius:13px;background:#fff;box-shadow:0 2px 6px #0005;transition:transform .25s cubic-bezier(.3,1.5,.5,1),background-color .15s,box-shadow .15s}
+.card[aria-checked=true] .sw{background:#34c759}
+.card[aria-checked=true] .sw::after{transform:translateX(21px)}
+/* при касании бегунок становится стеклянной каплей */
+.card:active .sw::after{background:#ffffff2e;box-shadow:inset 0 1px 1px #fff,inset 0 -1px 2px #ffffffb0,0 3px 10px #0006;transform:scale(1.25)}
+.card[aria-checked=true]:active .sw::after{transform:translateX(21px) scale(1.25)}
+
+.sec{color:var(--sub);font-size:13px;font-weight:600;padding:12px 6px 6px}
+.card small{display:block;color:var(--sub);font-size:12px;margin-top:2px}
+.card .chev{flex:none;color:var(--sub);font-size:20px}
+.swatches{display:flex;flex-wrap:wrap;gap:12px;padding:4px 6px 8px}
+.dot{width:34px;height:34px;border:0;border-radius:50%;box-shadow:inset 0 0 0 1px #ffffff40}
+.dot.sel{outline:3px solid var(--tx);outline-offset:2px}
+.dot.auto{background:linear-gradient(135deg,#5b8cf5 50%,#2f6be6 50%)}
+.mix{display:flex;align-items:center;gap:12px;padding:4px 6px 10px}
+.mix input{flex:1;height:26px;-webkit-appearance:none;appearance:none;border-radius:13px;background:linear-gradient(90deg,#f00,#ff0,#0f0,#0ff,#00f,#f0f,#f00)}
+.mix input::-webkit-slider-thumb{-webkit-appearance:none;width:30px;height:30px;border-radius:50%;background:#fff;border:3px solid #000a}
+.mix .dot{flex:none}
+.mix button.plain,.seg button{white-space:nowrap;border:0;border-radius:16px;padding:7px 12px;background:var(--key);color:var(--tx);font:14px system-ui,sans-serif}
+#holds{flex:1;display:flex;flex-direction:column;min-height:0;padding:4px 8px 0}
+.seg{display:flex;gap:6px;padding-bottom:6px}
+.seg button.on{background:var(--ac);color:#fff}
+.hk{display:flex;flex-direction:column;gap:4px;padding-bottom:6px}
+.hr{display:flex;gap:3px;justify-content:center}
+.hk button{flex:1 1 0;max-width:36px;height:32px;border:0;border-radius:8px;background:var(--key);color:var(--tx);font:14px system-ui,sans-serif;display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1}
+.hk button b{font-weight:500}
+.hk button i{font-style:normal;font-size:10px;color:var(--sub);min-height:11px}
+.hk button.on{outline:2px solid var(--ac)}
+#holds .list{padding:0;flex:1}
+
+.panel{position:fixed;z-index:10;display:grid;grid-template-columns:repeat(6,calc(96*var(--u)));grid-auto-rows:calc(128*var(--u));gap:calc(8*var(--u));padding:calc(14*var(--u));border-radius:calc(40*var(--u));background:var(--key);color:var(--tx);font-size:calc(58*var(--u));box-shadow:0 8px 30px #000a;pointer-events:none}
+.panel div{display:flex;align-items:center;justify-content:center;border-radius:calc(24*var(--u))}
+.panel div.on{background:var(--ac);color:#fff}
+:root.glass .panel{background:linear-gradient(135deg,#ffffff38,#ffffff10 50%,#ffffff2b),#1c1d2299;-webkit-backdrop-filter:blur(20px) saturate(1.35);backdrop-filter:blur(20px) saturate(1.35);box-shadow:inset 0 0 0 1px #ffffff26,inset 2px 2px 1px -1.5px #ffffffd9,0 10px 30px #0008}
+:root.glass.light .panel{background:linear-gradient(135deg,#ffffffe6,#ffffff99),#ffffff66}
+.card.slider{flex-direction:column;align-items:stretch;gap:6px}
+.card.slider .srow{display:flex;justify-content:space-between}
+.card.slider input{width:100%;height:26px;accent-color:var(--ac)}
+
+#tray{flex:none;display:flex;align-items:center;gap:6px;padding:4px 10px;min-height:46px}
+#tray .items{flex:1;display:flex;gap:4px;overflow-x:auto;font-size:26px;min-height:38px;align-items:center}
+#tray .items span{padding:0 3px}
+#tray .items i{font-style:normal;font-size:13px;color:var(--sub)}
+#tray button,#tr button.act,#tr .chips button{border:0;border-radius:16px;padding:7px 12px;background:var(--key);color:var(--tx);font:14px system-ui,sans-serif;white-space:nowrap}
+#tray button.go,#tr button.go{background:var(--ac);color:#fff}
+.k.on span{background:var(--ac);color:#fff}
+#tr{flex:1;display:flex;flex-direction:column;min-height:0;padding:4px 8px;gap:6px}
+#tr .chips{display:flex;gap:6px;overflow-x:auto;flex:none;align-items:center;scrollbar-width:none}
+#tr .chips b{flex:none;font-size:12px;color:var(--sub);font-weight:600;width:22px}
+#tr .chips button.sel{background:var(--ac);color:#fff}
+#tr .box{flex:1 1 0;min-height:0;overflow-y:auto;border-radius:14px;padding:8px 12px;background:var(--key);color:var(--tx);font-size:16px;user-select:text;-webkit-user-select:text;white-space:pre-wrap;word-break:break-word}
+#tr .box.dim{color:var(--sub)}
+#tr .acts{display:flex;gap:6px;flex:none}
+#tr .acts button{flex:1}
+:root.glass #tr .box,:root.glass #tr button.act,:root.glass #tr .chips button,:root.glass #tray button{background:linear-gradient(135deg,#ffffff30,#ffffff0a 50%,#ffffff22);-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);box-shadow:inset 0 0 0 1px #ffffff1f,inset 2px 2px 1px -1.5px #ffffffc0}
+:root.glass #tr .chips button.sel,:root.glass #tr button.go,:root.glass #tray button.go{background:var(--ac)}
+
+:root.glass .tsw{display:flex;border:0;background:none;padding:0;flex:none}
+.tsw[aria-checked=true] .sw{background:#34c759}
+.tsw[aria-checked=true] .sw::after{transform:translateX(21px)}
+#tiles{flex:1;display:flex;flex-direction:column;min-height:0;padding:4px 8px 0}
+#tiles .tl{flex:1;overflow-y:auto}
+.trow{display:flex;align-items:center;gap:8px;padding:6px 10px;margin-bottom:6px;border-radius:18px;background:var(--key);color:var(--tx)}
+.trow.off{opacity:.55}
+.trow .tic{flex:none;width:32px;height:32px;border-radius:50%;background:var(--fn);display:flex;align-items:center;justify-content:center;font-weight:600;font-size:12px}
+.trow .tic svg{width:60%;height:60%}
+.trow .tname{flex:1;font-size:15px;min-width:0}
+.trow .mv{flex:none;border:0;border-radius:12px;width:30px;height:32px;background:var(--fn);color:var(--tx);font-size:16px}
+.seg.wrap{flex-wrap:wrap;padding:4px 6px 8px}
+:root.glass .trow{background:linear-gradient(135deg,#ffffff30,#ffffff0a 50%,#ffffff22);-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);box-shadow:inset 0 0 0 1px #ffffff1f,inset 2px 2px 1px -1.5px #ffffffc0}
+:root.glass.light .trow{background:linear-gradient(135deg,#ffffffd9,#ffffff55 50%,#ffffffcc)}
+
+#pass{flex:1;display:flex;flex-direction:column;min-height:0;padding:4px 8px 0}
+#pass .tl{flex:1;overflow-y:auto}
+#pass .note{padding:12px;border-radius:14px;background:var(--key);color:var(--sub);font-size:14px;margin-bottom:8px;line-height:1.35}
+#pass .bigbtn{border:0;border-radius:16px;padding:12px;background:var(--ac);color:#fff;font:15px system-ui,sans-serif}
+.trow .who{flex:1;min-width:0;line-height:1.2}
+.trow .who b{display:block;font-size:14px;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.trow .who small{display:block;font-size:12px;color:var(--sub);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pbtn{flex:none;border:0;border-radius:12px;padding:8px 9px;background:var(--fn);color:var(--tx);font:13px system-ui,sans-serif}
+.pbtn.sure{background:#e5484d;color:#fff}
+#offer{position:absolute;left:8px;right:8px;top:6px;z-index:8;display:flex;align-items:center;gap:6px;padding:8px 10px;border-radius:20px;background:var(--key);color:var(--tx);box-shadow:0 6px 20px #0009;font-size:14px}
+#offer .t{flex:1;min-width:0}
+#offer .t b{display:block}
+#offer .t small{display:block;color:var(--sub);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#offer button{flex:none;border:0;border-radius:14px;padding:7px 9px;background:var(--fn);color:var(--tx);font:13px system-ui,sans-serif}
+#offer button.go{background:var(--ac);color:#fff}
+#bar{gap:2px}
+@supports (container-type:size){#bar{container-type:size}#bar button{height:auto;width:min(73cqh,calc((100cqw - 2px*var(--n,8))/var(--n,8)))}}
+:root.glass #offer{background:linear-gradient(135deg,#ffffff38,#ffffff10 50%,#ffffff2b),#1c1d22cc;-webkit-backdrop-filter:blur(20px);backdrop-filter:blur(20px);box-shadow:inset 0 0 0 1px #ffffff26,inset 2px 2px 1px -1.5px #ffffffd9,0 10px 30px #0008}
+:root.glass.light #offer{background:linear-gradient(135deg,#ffffffe6,#ffffff99),#ffffff80}
+</style></head><body>
+<div id="top">
+<textarea id="out" inputmode="none" placeholder="Печатайте на клавиатуре ниже"></textarea>
+<button id="copy">Скопировать</button>
+</div>
+<div id="kb">
+<div id="bar"></div>
+<div id="main"></div>
+</div>
+<script>
+"use strict";
+const $=id=>document.getElementById(id);
+const native=window.Android;
+if(native)document.body.classList.add('ime');
+
+/* ---------- шрифты ---------- */
+const UP='ABCDEFGHIJKLMNOPQRSTUVWXYZ', LO='abcdefghijklmnopqrstuvwxyz', DG='0123456789';
+const zip=(from,to)=>{const a=[...to],m={};[...from].forEach((c,i)=>{if(a[i])m[c]=a[i]});return m};
+// сплошные блоки Unicode; holes — буквы, которые в стандарте стоят в другом месте
+function block(u,l,d,holes={}){
+  const m={};
+  const run=(src,start)=>{if(start)[...src].forEach((c,i)=>m[c]=String.fromCodePoint(start+i))};
+  run(UP,u);run(LO,l);run(DG,d);
+  return Object.assign(m,holes);
+}
+const map=m=>s=>[...s].map(c=>m[c]??m[c.toLowerCase()]??c).join('');
+const mark=cp=>s=>[...s].map(c=>c.trim()?c+cp:c).join('');
+const around=(a,b)=>s=>[...s].map(c=>c.trim()?a+c+b:c).join('');
+const between=x=>s=>[...s].join(x);
+const wrap=(a,b)=>s=>a+s+b;
+
+const circled=block(0x24B6,0x24D0,0,zip(DG,'⓪①②③④⑤⑥⑦⑧⑨'));
+const smallcaps=zip(LO,'ᴀʙᴄᴅᴇғɢʜɪᴊᴋʟᴍɴᴏᴘǫʀsᴛᴜᴠᴡxʏᴢ');
+const sup=Object.assign(zip(LO,'ᵃᵇᶜᵈᵉᶠᵍʰⁱʲᵏˡᵐⁿᵒᵖqʳˢᵗᵘᵛʷˣʸᶻ'),zip(DG,'⁰¹²³⁴⁵⁶⁷⁸⁹'));
+const sub=Object.assign(zip('aehijklmnoprstuvx','ₐₑₕᵢⱼₖₗₘₙₒₚᵣₛₜᵤᵥₓ'),zip(DG,'₀₁₂₃₄₅₆₇₈₉'));
+const flip=Object.assign(zip(LO,'ɐqɔpǝɟƃɥᴉɾʞlɯuodbɹsʇnʌʍxʎz'),zip('абвгдежзиклмнопрстуфхцчшщыьэюя','ɐƍʚɹɓǝжεиʞvwноudɔɯʎȸхǹһmmıqєoıʁ'),zip('?!.,','¿¡˙\''));
+const greek=zip(LO,'αвc∂єƒgнιנкℓмησρqяѕтυνωχуz');
+const asian=zip(LO,'卂乃匚ᗪ乇千Ꮆ卄丨ﾌҜㄥ爪几ㄖ卩Ɋ尺丂ㄒㄩᐯ山乂ㄚ乙');
+const curr=zip(LO,'₳฿₵ĐɆ₣₲ⱧłJ₭Ⱡ₥₦Ø₱QⱤ₴₮ɄV₩ӾɎⱫ');
+const tiny=zip('абвгдежзиклмнопрстуфхцчшэюя',[...'ᴀбʙᴦдᴇжɜиᴋлʍʜᴏпᴩᴄᴛуфхцчш϶юя'].join(''));
+const fw={};for(let i=33;i<127;i++)fw[String.fromCharCode(i)]=String.fromCharCode(i+0xFEE0);
+
+// ru:true — стиль работает и с русскими буквами
+const FONTS=[
+ ['Обычный',s=>s,true],
+ ['Bold',map(block(0x1D400,0x1D41A,0x1D7CE))],
+ ['Italic',map(block(0x1D434,0x1D44E,0,{h:'ℎ'}))],
+ ['Bold Italic',map(block(0x1D468,0x1D482,0))],
+ ['Script',map(block(0x1D49C,0x1D4B6,0,{B:'ℬ',E:'ℰ',F:'ℱ',H:'ℋ',I:'ℐ',L:'ℒ',M:'ℳ',R:'ℛ',e:'ℯ',g:'ℊ',o:'ℴ'}))],
+ ['Bold Script',map(block(0x1D4D0,0x1D4EA,0))],
+ ['Fraktur',map(block(0x1D504,0x1D51E,0,{C:'ℭ',H:'ℌ',I:'ℑ',R:'ℜ',Z:'ℨ'}))],
+ ['Bold Fraktur',map(block(0x1D56C,0x1D586,0))],
+ ['Double',map(block(0x1D538,0x1D552,0x1D7D8,{C:'ℂ',H:'ℍ',N:'ℕ',P:'ℙ',Q:'ℚ',R:'ℝ',Z:'ℤ'}))],
+ ['Sans',map(block(0x1D5A0,0x1D5BA,0x1D7E2))],
+ ['Sans Bold',map(block(0x1D5D4,0x1D5EE,0x1D7EC))],
+ ['Sans Italic',map(block(0x1D608,0x1D622,0))],
+ ['Sans Bold Italic',map(block(0x1D63C,0x1D656,0))],
+ ['Mono',map(block(0x1D670,0x1D68A,0x1D7F6))],
+ ['Wide',map(fw)],
+ ['Circle',map(circled)],
+ ['Black Circle',map(block(0x1F150,0x1F150,0,zip(DG,'⓿❶❷❸❹❺❻❼❽❾')))],
+ ['Square',map(block(0x1F130,0x1F130,0))],
+ ['Black Square',map(block(0x1F170,0x1F170,0))],
+ ['Brackets',map(block(0x249C,0x249C,0,zip('123456789','⑴⑵⑶⑷⑸⑹⑺⑻⑼')))],
+ ['Small Caps',map(smallcaps)],
+ ['Мини-капс',map(tiny),true],
+ ['Superscript',map(sup)],
+ ['Subscript',map(sub)],
+ ['Greek',map(greek)],
+ ['Asian',map(asian)],
+ ['Currency',map(curr)],
+ ['Перевёрнутый',map(flip),true,true],
+ ['S̶t̶r̶i̶k̶e̶',mark('\u0336'),true],
+ ['U̲n̲d̲e̲r̲',mark('\u0332'),true],
+ ['D̳o̳u̳b̳l̳e̳',mark('\u0333'),true],
+ ['S̸l̸a̸s̸h̸',mark('\u0338'),true],
+ ['W̴a̴v̴y̴',mark('\u0334'),true],
+ ['D̤o̤t̤s̤',mark('\u0324'),true],
+ ['R̊i̊n̊g̊',mark('\u030A'),true],
+ ['H͎a͎t͎',mark('\u034E'),true],
+ ['Z̷͑a̷͑l̷͑',mark('\u0337\u0351\u0316'),true],
+ ['♥между♥',between('♥'),true],
+ ['★между★',between('★'),true],
+ ['░Блоки░',between('░'),true],
+ ['Р а з р я д',between(' '),true],
+ ['【Скобки】',around('【','】'),true],
+ ['『Уголки』',around('『','』'),true],
+ ['⦑Ромбы⦒',around('⦑','⦒'),true],
+ ['꧁Ник꧂',wrap('꧁','꧂'),true],
+ ['✿Цветы✿',wrap('✿','✿'),true],
+ ['•°Блеск°•',wrap('•°¯`•• ',' ••´¯°•'),true],
+];
+
+/* ---------- символы ---------- */
+const chars=s=>[...s], words=s=>s.split('  ');
+const SYM={
+ 'Сердца':chars('♡♥❤❣❥❦❧ღゝ۵ლʚɞ💘💝💖💗💓💞💕💟💔🩷🧡💛💚💙🩵💜🤎🖤🩶🤍💌🫶😍🥰😻'),
+ 'Звёзды':chars('★☆✦✧✩✪✫✬✭✮✯✰✱✲✳✴✵✶✷✸✹✺✻✼✽✾✿❂⋆⁂⁎∗⚝✢✣✤✥❈❉❊❋✡✨💫🌟⭐🌠'),
+ 'Стрелки':chars('←↑→↓↔↕↖↗↘↙↚↛↜↝↞↟↠↡↢↣↤↥↦↧↩↪↫↬↭↮↯↰↱↲↳↴↵↶↷↺↻⇄⇅⇆⇇⇈⇉⇊⇋⇌⇍⇎⇏⇐⇑⇒⇓⇔⇕⇖⇗⇘⇙⇚⇛⇜⇝⇞⇟⇠⇡⇢⇣⇦⇧⇨⇩➔➘➙➚➛➜➝➞➟➠➡➢➣➤➥➦➧➨➩➪➫➬➭➮➯➱➲➳➵➸➺➻➼➽➾⟵⟶⟷⟸⟹⟺⤴⤵⬅⬆⬇'),
+ 'Цветы и природа':chars('✿❀❁✾✽❃❋✤✥✣❇❈❉❊⚘☘❦❧🌸💮🏵🌹🥀🌺🌻🌼🌷💐🌱🌿🍀🍁🍂🍃🌵🌴🌳🌲🍄🐚🦋🐝🐞'),
+ 'Музыка':chars('♩♪♫♬♭♮♯𝄞𝄢𝄡𝄆𝄇𝄪𝄫𝅘𝅥𝅮🎵🎶🎼🎧🎤🎸🎹🎺🎻🥁'),
+ 'Математика':chars('+−±∓×÷⋅∙∘=≠≈≃≅≡≢≜≤≥≦≧≪≫≺≻<>∝∞√∛∜∑∏∐∫∬∭∮∂∇∆∅∈∉∋∌⊂⊃⊄⊅⊆⊇∪∩∖∀∃∄∧∨¬⊕⊖⊗⊘⊙⊚⊛⊢⊣⊤⊥⊨∥∦∠∡∢∟∴∵∶∷∼≀⌀°′″‴‰‱'),
+ 'Цифры и дроби':chars('½⅓⅔¼¾⅕⅖⅗⅘⅙⅚⅐⅛⅜⅝⅞⅑⅒⁰¹²³⁴⁵⁶⁷⁸⁹⁺⁻⁼⁽⁾ⁿ₀₁₂₃₄₅₆₇₈₉₊₋₌₍₎ⅠⅡⅢⅣⅤⅥⅦⅧⅨⅩⅪⅫⅬⅭⅮⅯ①②③④⑤⑥⑦⑧⑨⑩⑪⑫⑬⑭⑮⑯⑰⑱⑲⑳❶❷❸❹❺❻❼❽❾❿'),
+ 'Греческие буквы':chars('αβγδεζηθικλμνξοπρστυφχψωΓΔΘΛΞΠΣΦΨΩ'),
+ 'Валюта':chars('₽$€£¥¢¤₴₸₩₹₺₫₱₪₦₲₵₡₼₾₿₠₢₣₤₥₧₨₭₮₯₰₳₶₷'),
+ 'Пунктуация':chars('«»„“”‘’‚‛‟‹›—–‒―‐…‥·•‣◦⁃§¶⁋†‡©®℗™℠№℃℉℅℆‽⁉⁈⁇‼¿¡⸮〃※⁊¦‖‗‾⁄¨´`˜ˆˇ˘˙˚˝¯'),
+ 'Скобки':chars('()[]{}⟨⟩《》〈〉「」『』【】〔〕〖〗〘〙〚〛⦃⦄⦅⦆⦇⦈⦉⦊⦋⦌⦍⦎⦑⦒❨❩❪❫❬❭❮❯❰❱❲❳❴❵⌈⌉⌊⌋⸢⸣⸤⸥︵︶︷︸︹︺︻︼︽︾︿﹀﹁﹂﹃﹄'),
+ 'Фигуры':chars('■□▢▣▤▥▦▧▨▩▪▫▬▭▮▯▰▱▲△▴▵▶▷▸▹►▻▼▽▾▿◀◁◂◃◄◅◆◇◈◉◊○◌◍◎●◐◑◒◓◔◕◖◗◘◙◚◛◜◝◞◟◠◡◢◣◤◥◦◧◨◩◪◫◬◭◮◯⬒⬓⬔⬕⬖⬗⬘⬙⬟⬠⬡⬢⬣⭓⭔🔴🟠🟡🟢🔵🟣🟤⚫⚪🟥🟧🟨🟩🟦🟪🟫⬛⬜🔶🔷🔸🔹🔺🔻💠'),
+ 'Рамки и линии':chars('─━│┃┄┅┆┇┈┉┊┋┌┍┎┏┐┑┒┓└┕┖┗┘┙┚┛├┝┠┣┤┥┨┫┬┯┰┳┴┷┸┻┼┿╂╋╌╍╎╏═║╒╓╔╕╖╗╘╙╚╛╜╝╞╟╠╡╢╣╤╥╦╧╨╩╪╫╬╭╮╯╰╱╲╳╴╵╶╷▀▁▂▃▄▅▆▇█▉▊▋▌▍▎▏▐░▒▓▔▕▖▗▘▙▚▛▜▝▞▟'),
+ 'Галочки и кресты':chars('✓✔✅☑✕✖✗✘❌❎☒☐✚✛✜✝✞✟✠☩☨☦†'),
+ 'Значки':chars('⚠⚡☢☣⛔🚫☮☯☸☪✡♻⚕⚖⚔⚒⛏⚓⚙⚛⚜⚐⚑⚰⚱♿⚧☎☏✆✉✂✁✎✏✐✑✒⌂⌘⌥⌃⎋⏎⌫⇪⌚⌛⏳⏰⏱⏲⏵⏸⏹⏺⏭⏮☕♨⚿🔒🔓🔑💡🔔📌📍📎🔗📱💻📷🎁🎀👑💎'),
+ 'Зодиак и планеты':chars('♈♉♊♋♌♍♎♏♐♑♒♓⛎☉☽☾☿♀♁♂♃♄♅♆♇⚳⚴⚵⚶⚷☄🌍🌎🌏🪐'),
+ 'Погода':chars('☀☼☁⛅⛈☂☔☃⛄❄❅❆🌤🌥🌦🌧🌨🌩🌪🌫🌬🌈🌙🌑🌒🌓🌔🌕🌖🌗🌘🌚🌝🌞💧💦🌊🔥'),
+ 'Игры и карты':chars('♔♕♖♗♘♙♚♛♜♝♞♟♠♣♥♦♤♧♢♡⚀⚁⚂⚃⚄⚅⛀⛁⛂⛃🎲🎮🕹🎯🎳🃏🀄🎰🧩'),
+ 'Лица':chars('☺☻☹ツッシ゚ジ㋡ü'),
+ 'Каомодзи: радость':words('(◕‿◕)  (≧◡≦)  (＾▽＾)  ヽ(^o^)ノ  (￣▽￣)  ^_^  (•̀ᴗ•́)و  (ᵔᴥᵔ)  (✿◠‿◠)  ٩(◕‿◕｡)۶  (ﾉ◕ヮ◕)ﾉ*:･ﾟ✧  \\(★ω★)/  (☆▽☆)  (⌒‿⌒)'),
+ 'Каомодзи: любовь':words('(｡♥‿♥｡)  (づ｡◕‿‿◕｡)づ  ♡(˘▽˘>ԅ( ˘⌣˘)  (っ˘з(˘⌣˘ )  (♡μ_μ)  (◍•ᴗ•◍)❤  ( ˘ ³˘)♥  (´♡‿♡`)  ♡(ŐωŐ人)  (づ￣ ³￣)づ'),
+ 'Каомодзи: грусть и злость':words('(ಥ﹏ಥ)  (T_T)  (╥﹏╥)  (｡•́︿•̀｡)  (っ˘̩╭╮˘̩)っ  (>_<)  (╯°□°)╯︵ ┻━┻  (ノಠ益ಠ)ノ  ಠ_ಠ  (¬_¬)  (｀皿´＃)  ┬─┬ノ( º _ ºノ)'),
+ 'Каомодзи: разное':words('¯\\_(ツ)_/¯  (¬‿¬)  ( ͡° ͜ʖ ͡°)  (⊙_⊙)  (-_-) zzz  (・_・;)  (o_O)  (⌐■_■)  ʕ•ᴥ•ʔ  (=^･ω･^=)  ฅ^•ﻌ•^ฅ  (ᵔᴗᵔ)  U・ᴥ・U  <°)))><'),
+ 'Шаблоны ников':words('꧁༒Name༒꧂  ★彡Name彡★  ×͜×Name  ▄︻デName══━一  『Name』亗  ♛┈⛧┈┈•Name  ✿Name✿  ꜱʜᴀᴅᴏᴡ亗  ◥꧁Name꧂◤  ⫷Name⫸  ꧁☆Name☆꧂  ༺Name༻  ☬Name☬  ♡Name♡  ⚔Name⚔  【★】Name  ░▒▓Name▓▒░  ᴠɪᴘ✓Name  Name ツ  ♕Name♕'),
+ 'Декор':words('✿.｡.:*  ☆*:.｡.  ⋆｡°✩  ˚ʚ♡ɞ˚  •°•°•  ═════  ─── ･ ｡ﾟ☆  ♡‧₊˚  ⊹˚₊  ✧･ﾟ:*  ┊͙ ˘͈ᵕ˘͈  ╰┈➤  ︵‿︵‿  ▁▂▃▅▆▇  ¸.•´¯`•.¸  ◦•●◉✿  ◉●•◦  ━━━━◦○◦━━━━  ✦•····•✦  ⊱⋅ ──── ⋅⊰  ❀•°•═════•°•❀  -ˏˋ ♡ ˊˎ-  ☁︎ ｡ ₊°༺  ∘₊✧──✧₊∘'),
+};
+// разделы с длинными строками показываются в две колонки
+const isWide=n=>/^(Каомодзи|Шаблоны|Декор)/.test(n);
+
+// цветные эмодзи живут только в своей панели
+for(const k in SYM)SYM[k]=SYM[k].filter(c=>!/\p{Emoji_Presentation}/u.test(c));
+
+/* ---------- эмодзи ---------- */
+const EMOJI={"Смайлы":["😀","😃","😄","😁","😆","😅","🤣","😂","🙂","🙃","🫠","😉","😊","😇","🥰","😍","🤩","😘","😗","☺️","😚","😙","🥲","😋","😛","😜","🤪","😝","🤑","🤗","🤭","🫢","🫣","🤫","🤔","🫡","🤐","🤨","😐","😑","😶","🫥","😶‍🌫️","😏","😒","🙄","😬","😮‍💨","🤥","🫨","😌","😔","😪","🤤","😴","😷","🤒","🤕","🤢","🤮","🤧","🥵","🥶","🥴","😵","😵‍💫","🤯","🤠","🥳","🥸","😎","🤓","🧐","😕","🫤","😟","🙁","☹️","😮","😯","😲","😳","🥺","🥹","😦","😧","😨","😰","😥","😢","😭","😱","😖","😣","😞","😓","😩","😫","🥱","😤","😡","😠","🤬","😈","👿","💀","☠️","💩","🤡","👹","👺","👻","👽","👾","🤖","😺","😸","😹","😻","😼","😽","🙀","😿","😾","🙈","🙉","🙊"],"Сердца и эмоции":["💋","💌","💘","💝","💖","💗","💓","💞","💕","💟","❣️","💔","❤️‍🔥","❤️‍🩹","❤️","🩷","🧡","💛","💚","💙","🩵","💜","🤎","🖤","🩶","🤍","💯","💢","💥","💫","💦","💨","🕳️","💬","👁️‍🗨️","🗨️","🗯️","💭","💤"],"Жесты и тело":["👋","🤚","🖐️","✋","🖖","🫱","🫲","🫳","🫴","🫷","🫸","👌","🤌","🤏","✌️","🤞","🫰","🤟","🤘","🤙","👈","👉","👆","🖕","👇","☝️","🫵","👍","👎","✊","👊","🤛","🤜","👏","🙌","🫶","👐","🤲","🤝","🙏","✍️","💅","🤳","💪","🦾","🦿","🦵","🦶","👂","🦻","👃","🧠","🫀","🫁","🦷","🦴","👀","👁️","👅","👄","🫦"],"Люди":["👶","🧒","👦","👧","🧑","👱","👨","🧔","👩","🧓","👴","👵","🙍","🙎","🙅","🙆","💁","🙋","🧏","🙇","🤦","🤷","🧑‍⚕️","👨‍⚕️","👩‍⚕️","🧑‍🎓","👨‍🎓","👩‍🎓","🧑‍🏫","👨‍🏫","👩‍🏫","🧑‍⚖️","🧑‍🌾","🧑‍🍳","👨‍🍳","👩‍🍳","🧑‍🔧","🧑‍🏭","🧑‍💼","🧑‍🔬","🧑‍💻","👨‍💻","👩‍💻","🧑‍🎤","👨‍🎤","👩‍🎤","🧑‍🎨","🧑‍✈️","🧑‍🚀","👨‍🚀","👩‍🚀","🧑‍🚒","👮","🕵️","💂","🥷","👷","🫅","🤴","👸","👳","👲","🧕","🤵","👰","🤰","🫃","🫄","🤱","👩‍🍼","👨‍🍼","🧑‍🍼","👼","🎅","🤶","🧑‍🎄","🦸","🦹","🧙","🧚","🧛","🧜","🧝","🧞","🧟","🧌","💆","💇","🚶","🧍","🧎","🏃","💃","🕺","🕴️","👯","🧖","🧗","🤺","🏇","⛷️","🏂","🏌️","🏄","🚣","🏊","⛹️","🏋️","🚴","🚵","🤸","🤼","🤽","🤾","🤹","🧘","🛀","🛌","🧑‍🤝‍🧑","👭","👫","👬","💏","💑","👪","🗣️","👤","👥","🫂","👣"],"Животные":["🐵","🐒","🦍","🦧","🐶","🐕","🦮","🐕‍🦺","🐩","🐺","🦊","🦝","🐱","🐈","🐈‍⬛","🦁","🐯","🐅","🐆","🐴","🫎","🫏","🐎","🦄","🦓","🦌","🦬","🐮","🐂","🐃","🐄","🐷","🐖","🐗","🐽","🐏","🐑","🐐","🐪","🐫","🦙","🦒","🐘","🦣","🦏","🦛","🐭","🐁","🐀","🐹","🐰","🐇","🐿️","🦫","🦔","🦇","🐻","🐻‍❄️","🐨","🐼","🦥","🦦","🦨","🦘","🦡","🐾","🦃","🐔","🐓","🐣","🐤","🐥","🐦","🐧","🕊️","🦅","🦆","🦢","🦉","🦤","🪶","🦩","🦚","🦜","🪽","🐦‍⬛","🪿","🐦‍🔥","🐸","🐊","🐢","🦎","🐍","🐲","🐉","🦕","🦖","🐳","🐋","🐬","🦭","🐟","🐠","🐡","🦈","🐙","🐚","🪸","🪼","🦀","🦞","🦐","🦑","🦪","🐌","🦋","🐛","🐜","🐝","🪲","🐞","🦗","🪳","🕷️","🕸️","🦂","🦟","🪰","🪱","🦠"],"Растения":["💐","🌸","💮","🪷","🏵️","🌹","🥀","🌺","🌻","🌼","🌷","🪻","🌱","🪴","🌲","🌳","🌴","🌵","🌾","🌿","☘️","🍀","🍁","🍂","🍃","🪹","🪺","🍄"],"Еда и напитки":["🍇","🍈","🍉","🍊","🍋","🍋‍🟩","🍌","🍍","🥭","🍎","🍏","🍐","🍑","🍒","🍓","🫐","🥝","🍅","🫒","🥥","🥑","🍆","🥔","🥕","🌽","🌶️","🫑","🥒","🥬","🥦","🧄","🧅","🥜","🫘","🌰","🫚","🫛","🍄‍🟫","🍞","🥐","🥖","🫓","🥨","🥯","🥞","🧇","🧀","🍖","🍗","🥩","🥓","🍔","🍟","🍕","🌭","🥪","🌮","🌯","🫔","🥙","🧆","🥚","🍳","🥘","🍲","🫕","🥣","🥗","🍿","🧈","🧂","🥫","🍱","🍘","🍙","🍚","🍛","🍜","🍝","🍠","🍢","🍣","🍤","🍥","🥮","🍡","🥟","🥠","🥡","🍦","🍧","🍨","🍩","🍪","🎂","🍰","🧁","🥧","🍫","🍬","🍭","🍮","🍯","🍼","🥛","☕","🫖","🍵","🍶","🍾","🍷","🍸","🍹","🍺","🍻","🥂","🥃","🫗","🥤","🧋","🧃","🧉","🧊","🥢","🍽️","🍴","🥄","🔪","🫙","🏺"],"Путешествия":["🌍","🌎","🌏","🌐","🗺️","🗾","🧭","🏔️","⛰️","🌋","🗻","🏕️","🏖️","🏜️","🏝️","🏞️","🏟️","🏛️","🏗️","🧱","🪨","🪵","🛖","🏘️","🏚️","🏠","🏡","🏢","🏣","🏤","🏥","🏦","🏨","🏩","🏪","🏫","🏬","🏭","🏯","🏰","💒","🗼","🗽","⛪","🕌","🛕","🕍","⛩️","🕋","⛲","⛺","🌁","🌃","🏙️","🌄","🌅","🌆","🌇","🌉","♨️","🎠","🛝","🎡","🎢","💈","🎪","🚂","🚃","🚄","🚅","🚆","🚇","🚈","🚉","🚊","🚝","🚞","🚋","🚌","🚍","🚎","🚐","🚑","🚒","🚓","🚔","🚕","🚖","🚗","🚘","🚙","🛻","🚚","🚛","🚜","🏎️","🏍️","🛵","🦽","🦼","🛺","🚲","🛴","🛹","🛼","🚏","🛣️","🛤️","🛢️","⛽","🛞","🚨","🚥","🚦","🛑","🚧","⚓","🛟","⛵","🛶","🚤","🛳️","⛴️","🛥️","🚢","✈️","🛩️","🛫","🛬","🪂","💺","🚁","🚟","🚠","🚡","🛰️","🚀","🛸","🛎️","🧳"],"Время и погода":["⌛","⏳","⌚","⏰","⏱️","⏲️","🕰️","🕛","🕧","🕐","🕜","🕑","🕝","🕒","🕞","🕓","🕟","🕔","🕠","🕕","🕡","🕖","🕢","🕗","🕣","🕘","🕤","🕙","🕥","🕚","🕦","🌑","🌒","🌓","🌔","🌕","🌖","🌗","🌘","🌙","🌚","🌛","🌜","🌡️","☀️","🌝","🌞","🪐","⭐","🌟","🌠","🌌","☁️","⛅","⛈️","🌤️","🌥️","🌦️","🌧️","🌨️","🌩️","🌪️","🌫️","🌬️","🌀","🌈","🌂","☂️","☔","⛱️","⚡","❄️","☃️","⛄","☄️","🔥","💧","🌊"],"Праздники и спорт":["🎃","🎄","🎆","🎇","🧨","✨","🎈","🎉","🎊","🎋","🎍","🎎","🎏","🎐","🎑","🧧","🎀","🎁","🎗️","🎟️","🎫","🎖️","🏆","🏅","🥇","🥈","🥉","⚽","⚾","🥎","🏀","🏐","🏈","🏉","🎾","🥏","🎳","🏏","🏑","🏒","🥍","🏓","🏸","🥊","🥋","🥅","⛳","⛸️","🎣","🤿","🎽","🎿","🛷","🥌","🎯","🪀","🪁","🔫","🎱","🔮","🪄","🎮","🕹️","🎰","🎲","🧩","🧸","🪅","🪩","🪆","♠️","♥️","♦️","♣️","♟️","🃏","🀄","🎴","🎭","🖼️","🎨","🧵","🪡","🧶","🪢"],"Предметы":["👓","🕶️","🥽","🥼","🦺","👔","👕","👖","🧣","🧤","🧥","🧦","👗","👘","🥻","🩱","🩲","🩳","👙","👚","🪭","👛","👜","👝","🛍️","🎒","🩴","👞","👟","🥾","🥿","👠","👡","🩰","👢","🪮","👑","👒","🎩","🎓","🧢","🪖","⛑️","📿","💄","💍","💎","🔇","🔈","🔉","🔊","📢","📣","📯","🔔","🔕","🎼","🎵","🎶","🎙️","🎚️","🎛️","🎤","🎧","📻","🎷","🪗","🎸","🎹","🎺","🎻","🪕","🥁","🪘","🪇","🪈","📱","📲","☎️","📞","📟","📠","🔋","🪫","🔌","💻","🖥️","🖨️","⌨️","🖱️","🖲️","💽","💾","💿","📀","🧮","🎥","🎞️","📽️","🎬","📺","📷","📸","📹","📼","🔍","🔎","🕯️","💡","🔦","🏮","🪔","📔","📕","📖","📗","📘","📙","📚","📓","📒","📃","📜","📄","📰","🗞️","📑","🔖","🏷️","💰","🪙","💴","💵","💶","💷","💸","💳","🧾","💹","✉️","📧","📨","📩","📤","📥","📦","📫","📪","📬","📭","📮","🗳️","✏️","✒️","🖋️","🖊️","🖌️","🖍️","📝","💼","📁","📂","🗂️","📅","📆","🗒️","🗓️","📇","📈","📉","📊","📋","📌","📍","📎","🖇️","📏","📐","✂️","🗃️","🗄️","🗑️","🔒","🔓","🔏","🔐","🔑","🗝️","🔨","🪓","⛏️","⚒️","🛠️","🗡️","⚔️","💣","🪃","🏹","🛡️","🪚","🔧","🪛","🔩","⚙️","🗜️","⚖️","🦯","🔗","⛓️‍💥","⛓️","🪝","🧰","🧲","🪜","⚗️","🧪","🧫","🧬","🔬","🔭","📡","💉","🩸","💊","🩹","🩼","🩺","🩻","🚪","🛗","🪞","🪟","🛏️","🛋️","🪑","🚽","🪠","🚿","🛁","🪤","🪒","🧴","🧷","🧹","🧺","🧻","🪣","🧼","🫧","🪥","🧽","🧯","🛒","🚬","⚰️","🪦","⚱️","🧿","🪬","🗿","🪧","🪪"],"Знаки":["🏧","🚮","🚰","♿","🚹","🚺","🚻","🚼","🚾","🛂","🛃","🛄","🛅","⚠️","🚸","⛔","🚫","🚳","🚭","🚯","🚱","🚷","📵","🔞","☢️","☣️","⬆️","↗️","➡️","↘️","⬇️","↙️","⬅️","↖️","↕️","↔️","↩️","↪️","⤴️","⤵️","🔃","🔄","🔙","🔚","🔛","🔜","🔝","🛐","⚛️","🕉️","✡️","☸️","☯️","✝️","☦️","☪️","☮️","🕎","🔯","🪯","♈","♉","♊","♋","♌","♍","♎","♏","♐","♑","♒","♓","⛎","🔀","🔁","🔂","▶️","⏩","⏭️","⏯️","◀️","⏪","⏮️","🔼","⏫","🔽","⏬","⏸️","⏹️","⏺️","⏏️","🎦","🔅","🔆","📶","🛜","📳","📴","♀️","♂️","⚧️","✖️","➕","➖","➗","🟰","♾️","‼️","⁉️","❓","❔","❕","❗","〰️","💱","💲","⚕️","♻️","⚜️","🔱","📛","🔰","⭕","✅","☑️","✔️","❌","❎","➰","➿","〽️","✳️","✴️","❇️","©️","®️","™️","#️⃣","*️⃣","0️⃣","1️⃣","2️⃣","3️⃣","4️⃣","5️⃣","6️⃣","7️⃣","8️⃣","9️⃣","🔟","🔠","🔡","🔢","🔣","🔤","🅰️","🆎","🅱️","🆑","🆒","🆓","ℹ️","🆔","Ⓜ️","🆕","🆖","🅾️","🆗","🅿️","🆘","🆙","🆚","🈁","🈂️","🈷️","🈶","🈯","🉐","🈹","🈚","🈲","🉑","🈸","🈴","🈳","㊗️","㊙️","🈺","🈵","🔴","🟠","🟡","🟢","🔵","🟣","🟤","⚫","⚪","🟥","🟧","🟨","🟩","🟦","🟪","🟫","⬛","⬜","◼️","◻️","◾","◽","▪️","▫️","🔶","🔷","🔸","🔹","🔺","🔻","💠","🔘","🔳","🔲","🏁","🚩","🎌","🏴","🏳️","🏳️‍🌈","🏳️‍⚧️","🏴‍☠️"],"Флаги":["🇷🇺","🇦🇨","🇦🇩","🇦🇪","🇦🇫","🇦🇬","🇦🇮","🇦🇱","🇦🇲","🇦🇴","🇦🇶","🇦🇷","🇦🇸","🇦🇹","🇦🇺","🇦🇼","🇦🇽","🇦🇿","🇧🇦","🇧🇧","🇧🇩","🇧🇪","🇧🇫","🇧🇬","🇧🇭","🇧🇮","🇧🇯","🇧🇱","🇧🇲","🇧🇳","🇧🇴","🇧🇶","🇧🇷","🇧🇸","🇧🇹","🇧🇻","🇧🇼","🇧🇾","🇧🇿","🇨🇦","🇨🇨","🇨🇩","🇨🇫","🇨🇬","🇨🇭","🇨🇮","🇨🇰","🇨🇱","🇨🇲","🇨🇳","🇨🇴","🇨🇵","🇨🇷","🇨🇺","🇨🇻","🇨🇼","🇨🇽","🇨🇾","🇨🇿","🇩🇪","🇩🇬","🇩🇯","🇩🇰","🇩🇲","🇩🇴","🇩🇿","🇪🇦","🇪🇨","🇪🇪","🇪🇬","🇪🇭","🇪🇷","🇪🇸","🇪🇹","🇪🇺","🇫🇮","🇫🇯","🇫🇰","🇫🇲","🇫🇴","🇫🇷","🇬🇦","🇬🇧","🇬🇩","🇬🇪","🇬🇫","🇬🇬","🇬🇭","🇬🇮","🇬🇱","🇬🇲","🇬🇳","🇬🇵","🇬🇶","🇬🇷","🇬🇸","🇬🇹","🇬🇺","🇬🇼","🇬🇾","🇭🇰","🇭🇲","🇭🇳","🇭🇷","🇭🇹","🇭🇺","🇮🇨","🇮🇩","🇮🇪","🇮🇱","🇮🇲","🇮🇳","🇮🇴","🇮🇶","🇮🇷","🇮🇸","🇮🇹","🇯🇪","🇯🇲","🇯🇴","🇯🇵","🇰🇪","🇰🇬","🇰🇭","🇰🇮","🇰🇲","🇰🇳","🇰🇵","🇰🇷","🇰🇼","🇰🇾","🇰🇿","🇱🇦","🇱🇧","🇱🇨","🇱🇮","🇱🇰","🇱🇷","🇱🇸","🇱🇹","🇱🇺","🇱🇻","🇱🇾","🇲🇦","🇲🇨","🇲🇩","🇲🇪","🇲🇫","🇲🇬","🇲🇭","🇲🇰","🇲🇱","🇲🇲","🇲🇳","🇲🇴","🇲🇵","🇲🇶","🇲🇷","🇲🇸","🇲🇹","🇲🇺","🇲🇻","🇲🇼","🇲🇽","🇲🇾","🇲🇿","🇳🇦","🇳🇨","🇳🇪","🇳🇫","🇳🇬","🇳🇮","🇳🇱","🇳🇴","🇳🇵","🇳🇷","🇳🇺","🇳🇿","🇴🇲","🇵🇦","🇵🇪","🇵🇫","🇵🇬","🇵🇭","🇵🇰","🇵🇱","🇵🇲","🇵🇳","🇵🇷","🇵🇸","🇵🇹","🇵🇼","🇵🇾","🇶🇦","🇷🇪","🇷🇴","🇷🇸","🇷🇼","🇸🇦","🇸🇧","🇸🇨","🇸🇩","🇸🇪","🇸🇬","🇸🇭","🇸🇮","🇸🇯","🇸🇰","🇸🇱","🇸🇲","🇸🇳","🇸🇴","🇸🇷","🇸🇸","🇸🇹","🇸🇻","🇸🇽","🇸🇾","🇸🇿","🇹🇦","🇹🇨","🇹🇩","🇹🇫","🇹🇬","🇹🇭","🇹🇯","🇹🇰","🇹🇱","🇹🇲","🇹🇳","🇹🇴","🇹🇷","🇹🇹","🇹🇻","🇹🇼","🇹🇿","🇺🇦","🇺🇬","🇺🇲","🇺🇳","🇺🇸","🇺🇾","🇺🇿","🇻🇦","🇻🇨","🇻🇪","🇻🇬","🇻🇮","🇻🇳","🇻🇺","🇼🇫","🇼🇸","🇽🇰","🇾🇪","🇾🇹","🇿🇦","🇿🇲","🇿🇼","🏴󠁧󠁢󠁥󠁮󠁧󠁿","🏴󠁧󠁢󠁳󠁣󠁴󠁿","🏴󠁧󠁢󠁷󠁬󠁳󠁿"]};
+
+/* ---------- раскладки ---------- */
+const LAYOUT={
+ ru:['йцукенгшщзх','фывапролджэ','ячсмитьбю'],
+ en:['qwertyuiop','asdfghjkl','zxcvbnm'],
+ s1:['+×÷=/_<>[]','!@#$%^&*()','-\'":;,?'],
+ s2:['`~\\|{}€£¥₽','°•○●□■♤♡◇♧','☆▪¤《》¡¿'],
+};
+const svg=d=>`<svg viewBox="0 0 24 24">${d}</svg>`;
+const ICON={
+ emoji:svg('<circle cx="12" cy="12" r="9"/><path d="M8 14.5c1 1.5 2.4 2.2 4 2.2s3-.7 4-2.2M9 9.3v.4M15 9.3v.4"/>'),
+ paste:svg('<rect x="5" y="4.5" width="14" height="16.5" rx="2.5"/><path d="M9 3h6v4H9z"/>'),
+ sym:svg('<path d="M12 3.5l2.6 5.400 5.900.8-4.3 4.100 1.100 5.800L12 16.8l-5.300 2.800 1.100-5.800-4.300-4.100 5.900-.8z"/>'),
+ theme:svg('<path d="M12 3a9 9 0 100 18c1.5 0 2-1 1.500-2.200-.6-1.500.2-2.800 1.800-2.800H18c1.8 0 3-1.200 3-3.200C21 7.200 17 3 12 3z"/><path d="M7.500 11v.1M10 7.500v.1M14.500 7.500v.1"/>'),
+ gear:svg('<circle cx="12" cy="12" r="3"/><path d="M10.3 3h3.4l.5 2.5 1.6.9 2.4-.8 1.7 3-1.9 1.700v1.800l1.9 1.700-1.700 3-2.400-.8-1.600.9-.5 2.500h-3.400l-.5-2.500-1.600-.9-2.400.8-1.700-3 1.900-1.700v-1.800L4.100 8.600l1.700-3 2.400.8 1.600-.9z"/>'),
+ tr:svg('<path d="M4 5h9M8.500 3v2M6 5c.5 3 2.500 5.500 6 7M12 5c-.5 3-3 6-8 8M12.500 20l4-9 4 9M14 17h5"/>'),
+ search:svg('<circle cx="11" cy="11" r="6.500"/><path d="M16 16l5 5"/>'),
+ key:svg('<circle cx="8" cy="15" r="4"/><path d="M11 12l8-8M16 7l2 2M14 9l2 2"/>'),
+ mic:svg('<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0014 0M12 18v3"/>'),
+ more:svg('<path d="M5 12h.1M12 12h.1M19 12h.1" stroke-width="3"/>'),
+ shift:svg('<path d="M12 3.500L4 12h4.500v7.500h7V12H20z"/>'),
+ back:svg('<path d="M8.500 5.500H20a1.500 1.500 0 011.500 1.500v10a1.500 1.500 0 01-1.500 1.500H8.500L2.500 12zM11.500 9l6 6M17.500 9l-6 6"/>'),
+ enter:svg('<path d="M19 5v6a3 3 0 01-3 3H5M9 10l-4 4 4 4"/>'),
+ globe:svg('<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c-6 5-6 13 0 18M12 3c6 5 6 13 0 18"/>'),
+};
+
+let lang='ru', page='abc', font=0, shift=0, lastShift=0;
+const cache={}, scroll={};
+
+function store(k,v){try{if(v===undefined)return localStorage.getItem(k);localStorage.setItem(k,v)}catch(e){return null}}
+if(store('theme')==='light')document.documentElement.classList.add('light');
+
+const DEF={passoffer:1,translate:0,sticker:1,fx:1,pop:1,vib:1,glass:1,holdsym:0,overlay:0,numrow:1,autocaps:1,dblspace:1,click:0,hints:1,spacelabel:1};
+const DEFN={height:100,holdms:380,glowpow:100};
+const opt={};for(const k in DEF){const v=store(k);opt[k]=v===null?!!DEF[k]:v==='1'}
+for(const k in DEFN)opt[k]=+store(k)||DEFN[k];
+const PALETTE=['#00f566','#0a0af5','#5320a0','#1f9a55','#00b4d8','#e0218a','#ff8c1a','#ff3b30','#ffd60a','#64d2ff','#bf5af2','#ff375f','#ffffff','#8e8e93','#a2845e'];
+const ACCENTS=['#5b8cf5','#0a84ff','#30d158','#ff9f0a','#ff375f','#bf5af2','#64d2ff','#ffd60a'];
+const COLORS_DEF=['#00f566','#0a0af5','#5320a0','#1f9a55','#00b4d8','#e0218a','#ff8c1a'];
+function load(k,def){try{const v=JSON.parse(store(k));return v&&(typeof def!=='object'||typeof v==='object')?v:def}catch(e){return def}}
+opt.colors=load('colors',COLORS_DEF);if(!Array.isArray(opt.colors)||!opt.colors.length)opt.colors=COLORS_DEF.slice();
+opt.accent=store('accent')||'';
+const root=document.documentElement;
+const applyGlass=()=>root.classList.toggle('glass',opt.glass);
+const applyAccent=()=>opt.accent?root.style.setProperty('--ac',opt.accent):root.style.removeProperty('--ac');
+const applyHeight=()=>{root.style.setProperty('--kh',opt.height/100);if(native&&native.setHeight)native.setHeight(opt.height)};
+applyGlass();applyAccent();applyHeight();
+if(native&&native.setOverlay)native.setOverlay(opt.overlay);
+if(native&&native.setPassOffer)native.setPassOffer(opt.passoffer);
+
+// символы по зажатию: для каждой клавиши можно выбрать свой
+const YO={'е':'ё','ь':'ъ'};
+const HOLD_DEF=(()=>{const m={};
+  const put=(row,a)=>[...row].forEach((c,i)=>{if(a[i])m[c]=a[i]});
+  put('йцукенгшщзх',['+','×','÷','=','ё','/','_','<','>','[',']']);
+  put('фывапролджэ',['!','@','#','$','%','^','&','*','(',')','«']);
+  put('ячсмитьбю',['-','´','…',':',';',',','ъ','?','`']);
+  put('qwertyuiop',[...'+×÷=/_<>[]']);
+  put('asdfghjkl',[...'!@#$%^&*(']);
+  put('zxcvbnm',['-','´','…',':',';',',','?']);
+  return m})();
+let holds=load('holds',{});
+// панель по зажатию точки: первая ячейка открывает настройки
+const DOT_DEF=['✎','§','^','%','$','#','…','@',"'",'!','?',','];
+let dotp=load('dotpanel',DOT_DEF);
+if(!Array.isArray(dotp)||dotp.length!==12)dotp=DOT_DEF.slice();
+dotp[0]='✎';
+const holdOf=c=>holds[c]!==undefined?holds[c]:HOLD_DEF[c]||'';
+// ё и ъ работают всегда, остальные символы только при включённой настройке
+function getHold(c){const h=holdOf(c);return h&&((YO[c]===h)||opt.holdsym)?h:null}
+
+let colorIndex=0;
+function buzz(){
+  if(!opt.vib)return;
+  if(native){native.haptic&&native.haptic()}else if(navigator.vibrate)navigator.vibrate(10);
+}
+let audio=null;
+function tick(){
+  if(!opt.click)return;
+  if(native){native.click&&native.click();return}
+  try{audio=audio||new AudioContext();const o=audio.createOscillator(),g=audio.createGain();
+    o.frequency.value=1800;g.gain.setValueAtTime(.08,audio.currentTime);g.gain.exponentialRampToValueAtTime(.001,audio.currentTime+.03);
+    o.connect(g).connect(audio.destination);o.start();o.stop(audio.currentTime+.03)}catch(e){}
+}
+// свечение рисуется под клавишей и запускается в момент касания
+function effect(b){
+  if(!opt.fx||!b.animate)return;
+  const c=opt.colors[colorIndex++%opt.colors.length], pw=opt.glowpow/100;
+  const r=b.getBoundingClientRect(), k=$('kb').getBoundingClientRect(), g=el('i',null,'glow');
+  g.style.left=r.left-k.left+r.width/2+'px';g.style.top=r.top-k.top+r.height/2+'px';
+  g.style.background=`radial-gradient(circle,${c} 0,${c} 32%,transparent 68%)`;
+  $('kb').appendChild(g);
+  g.animate([{opacity:.9*pw,transform:'scale(.7)'},{opacity:.6*pw,transform:'scale(1)',offset:.35},{opacity:0,transform:'scale(1.1)'}],{duration:600}).onfinish=()=>g.remove();
+}
+function popup(b){
+  const r=b.firstChild.getBoundingClientRect(), p=el('div',b.firstChild.textContent,'pop');
+  document.body.appendChild(p);
+  const w=p.offsetWidth, h=p.offsetHeight;
+  p.style.left=Math.max(2,Math.min(innerWidth-w-2,r.left+r.width/2-w/2))+'px';
+  p.style.top=Math.max(2,r.top-h-4)+'px';
+  return p;
+}
+
+function commit(t){
+  if(native){native.commit(t);return}
+  const o=$('out');o.setRangeText(t,o.selectionStart,o.selectionEnd,'end');o.blur();o.focus();demoCaps();
+}
+function replaceLast(prev,next){
+  if(native){native.replace(prev.length,next);return}
+  const o=$('out'),a=o.selectionStart;
+  o.setRangeText(next,Math.max(0,a-prev.length),a,'end');o.focus();demoCaps();
+}
+function backspace(){
+  lastSpace=0;
+  if(native){native.backspace();return}
+  const o=$('out');let a=o.selectionStart,b=o.selectionEnd;
+  if(a===b&&a){const seg=window.Intl&&Intl.Segmenter?[...new Intl.Segmenter().segment(o.value.slice(0,a))].pop().segment:[...o.value.slice(0,a)].pop();a-=seg.length}
+  o.setRangeText('',a,b,'end');o.focus();demoCaps();
+}
+function enter(){native?native.enter():commit('\n')}
+function paste(){
+  if(native){native.paste();return}
+  const fail=()=>{$('out').placeholder='Браузер не разрешает вставку из буфера'};
+  navigator.clipboard?navigator.clipboard.readText().then(commit,fail):fail();
+}
+// заглавная в начале предложения
+function setCaps(on){
+  if(!opt.autocaps||shift===2||page!=='abc')return;
+  shift=on?1:0;applyShift();
+}
+function demoCaps(){const o=$('out');setCaps(/(^|[.!?…]\s+|\n)$/.test(o.value.slice(0,o.selectionStart)))}
+
+function keyText(c,letter){
+  const u=shift?c.toUpperCase():c, f=FONTS[font];
+  return letter&&!f[3]&&[...f[1]('a')].length===1?f[1](u):u;
+}
+// обновляет подписи без перерисовки, чтобы не сбивать удерживаемые клавиши
+function applyShift(){
+  document.querySelectorAll('[data-c]').forEach(s=>s.textContent=keyText(s.dataset.c,page==='abc'));
+  const b=$('shift');if(b){b.classList.toggle('on',shift>0);b.classList.toggle('lock',shift===2)}
+}
+let lastSpace=0, afterLetter=false, letterBeforeSpace=false;
+function space(){
+  const n=Date.now();
+  if(opt.dblspace&&letterBeforeSpace&&n-lastSpace<450){replaceLast(' ','. ');lastSpace=0;letterBeforeSpace=false;return}
+  commit(' ');letterBeforeSpace=afterLetter;afterLetter=false;lastSpace=n;
+}
+function type(c){
+  const t=FONTS[font][1](shift?c.toUpperCase():c);
+  afterLetter=/\p{L}/u.test(c);lastSpace=0;
+  commit(t);
+  if(shift===1&&!native){demoCaps()}
+  else if(shift===1){shift=0;applyShift()}
+  return t;
+}
+
+function el(tag,text,cls){const e=document.createElement(tag);if(text!=null)e.textContent=text;if(cls)e.className=cls;return e}
+
+// Буква печатается в момент касания. Если клавишу удержать, она заменяется символом по зажатию,
+// а точка открывает панель символов: палец можно сдвинуть на нужный и отпустить.
+function makePanel(b,items){
+  const p=el('div',null,'panel');
+  items.forEach(c=>p.appendChild(el('div',c||'')));
+  document.body.appendChild(p);
+  const r=b.getBoundingClientRect(),w=p.offsetWidth,h=p.offsetHeight;
+  p.style.left=Math.max(4,Math.min(innerWidth-w-4,r.right+r.width*.3-w))+'px';
+  p.style.top=Math.max(2,r.top-h-8)+'px';
+  return p;
+}
+function key(label,press,{cls='',hold,alt,panel,hint,repeat,icon,w,char,instant}={}){
+  const b=el('button',null,'k '+cls), s=el('span');
+  if(icon)s.innerHTML=ICON[icon];else s.textContent=label;
+  b.appendChild(s);
+  if(w)b.style.flexGrow=w;
+  if(hint)b.appendChild(el('small',hint));
+  let t,iv,armed=false,bubble=null,typed='',up=false,pn=null,items=[],sel=-1;
+  const drop=()=>{if(bubble){const p=bubble;bubble=null;setTimeout(()=>p.remove(),70)}};
+  const release=()=>{clearTimeout(t);clearInterval(iv);b.classList.remove('hit');drop()};
+  const closePanel=()=>{if(pn){pn.remove();pn=null}};
+  const track=e=>{sel=-1;
+    [...pn.children].forEach((d,i)=>{const r=d.getBoundingClientRect();
+      const hit=!!items[i]&&e.clientX>=r.left-6&&e.clientX<=r.right+6&&e.clientY>=r.top-6&&e.clientY<=r.bottom+6;
+      d.classList.toggle('on',hit);if(hit)sel=i})};
+  b.onpointerdown=e=>{e.preventDefault();
+    b.classList.add('hit');effect(b);buzz();tick();
+    if(char&&opt.pop&&!secure)bubble=popup(b);
+    if(repeat){press();t=setTimeout(()=>iv=setInterval(press,60),350)}
+    else if(panel){typed=press()||'';
+      t=setTimeout(()=>{items=panel();drop();try{b.setPointerCapture(e.pointerId)}catch(x){}
+        replaceLast(typed,'');pn=makePanel(b,items);sel=-1;buzz()},opt.holdms)}
+    else if(alt){up=shift>0;typed=press()||'';
+      t=setTimeout(()=>{const a=up?alt.toUpperCase():alt,n=FONTS[font][1](a);
+        replaceLast(typed,n);if(bubble)bubble.textContent=n;buzz()},opt.holdms)}
+    else if(hold){armed=true;t=setTimeout(()=>{armed=false;hold()},opt.holdms)}
+    else if(char||instant)press();
+    else armed=true};
+  b.onpointermove=e=>{if(pn)track(e)};
+  b.onpointerup=()=>{
+    if(pn){const c=sel>=0?items[sel]:null;closePanel();release();
+      if(c==='✎'){page='holds';holdDot=true;render()}else commit(c||typed);return}
+    if(armed){armed=false;press()}release()};
+  b.onpointercancel=()=>{if(pn){closePanel();commit(typed)}armed=false;release()};
+  b.onpointerleave=()=>{if(pn)return;armed=false;release()};
+  b.oncontextmenu=e=>e.preventDefault();
+  return b;
+}
+function go(p){page=page===p?'abc':p;render()}
+
+// ---- плитки верхней панели ----
+const TILES={
+ emoji:{t:'Эмодзи',icon:'emoji',fn:()=>go('emoji'),on:()=>page==='emoji'},
+ paste:{t:'Вставить',icon:'paste',fn:()=>paste()},
+ fonts:{t:'Шрифты',icon:'Aa',fn:()=>go('font'),on:()=>page==='font'},
+ symbols:{t:'Символы',icon:'sym',fn:()=>go('sym'),on:()=>page==='sym'},
+ tr:{t:'Переводчик',icon:'tr',fn:()=>go('tr'),on:()=>page==='tr'},
+ mic:{t:'Голосовой ввод',icon:'mic',fn:()=>voice(),on:()=>listening},
+ search:{t:'Поиск',icon:'search',fn:()=>go('search'),on:()=>page==='search'},
+ pass:{t:'Glyph Pass',icon:'key',fn:()=>go('pass'),on:()=>page==='pass'},
+
+ settings:{t:'Настройки',icon:'gear',fn:()=>go('settings'),on:()=>['settings','holds','tiles'].includes(page)},
+ theme:{t:'Тема',icon:'theme',fn:()=>store('theme',root.classList.toggle('light')?'light':'dark')},
+ switch:{t:'Другая клавиатура',icon:'more',fn:()=>native.switchKeyboard(),native:true},
+};
+const TILE_DEF=['emoji','fonts','symbols','tr','mic','search','pass','paste','settings'].concat(native?['switch']:[]);
+let tiles=load('tiles',null);
+if(!Array.isArray(tiles))tiles=TILE_DEF.slice();
+tiles=tiles.filter(id=>TILES[id]&&(!TILES[id].native||native));
+if(!tiles.includes('settings'))tiles.push('settings');
+const saveTiles=()=>store('tiles',JSON.stringify(tiles));
+
+function renderBar(){
+  const bar=$('bar');bar.textContent='';bar.style.setProperty('--n',tiles.length);
+  tiles.forEach(id=>{
+    const t=TILES[id],b=el('button',null,t.on&&t.on()?'on':'');
+    b.dataset.id=id;b.title=t.t;b.setAttribute('aria-label',t.t);
+    if(ICON[t.icon])b.innerHTML=ICON[t.icon];else b.appendChild(el('b',t.icon));
+    b.onclick=t.fn;bar.appendChild(b);
+  });
+}
+
+// ---- поле пароля: подсказки над клавишами отключены ----
+let secure=false;
+function setSecure(v){secure=!!v}
+
+// ---- копирование символа ----
+function copyText(t){
+  if(native&&native.copy)native.copy(t);else if(navigator.clipboard)navigator.clipboard.writeText(t).catch(()=>{});
+  flash('Скопировано: '+t);
+}
+
+// ---- поиск ----
+const ENGINES=[['Google','https://www.google.com/search?q='],['Картинки','https://www.google.com/search?tbm=isch&q='],['YouTube','https://www.youtube.com/results?search_query='],['Карты','https://www.google.com/maps/search/'],['Яндекс','https://yandex.ru/search/?text=']];
+let engine=Math.min(+store('engine')||0,ENGINES.length-1);
+function openUrl(u){if(native&&native.openUrl)native.openUrl(u);else window.open(u,'_blank','noopener')}
+function buildSearch(){
+  const box=el('div');box.id='tr';
+  const q=fieldText().trim().slice(0,300);
+  const chips=el('div',null,'chips');chips.appendChild(el('b','Где'));
+  ENGINES.forEach(([n],i)=>{const b=el('button',n,i===engine?'sel':'');
+    b.onclick=()=>{engine=i;store('engine',i);[...chips.querySelectorAll('button')].forEach((x,j)=>x.classList.toggle('sel',j===i))};chips.appendChild(b)});
+  const qb=el('div',q||'Напечатайте запрос в поле или выделите текст',q?'box':'box dim');
+  const acts=el('div',null,'acts');
+  const back=el('button','‹','act'),go_=el('button','Искать','act go');
+  back.onclick=()=>{page='abc';render()};
+  go_.onclick=()=>{if(!q){flash('Сначала напечатайте запрос');return}openUrl(ENGINES[engine][1]+encodeURIComponent(q))};
+  acts.append(back,go_);box.append(chips,qb,acts);
+  return box;
+}
+
+// ---- Glyph Pass: пароли хранит и расшифровывает только приложение, сюда они не попадают ----
+function openPass(){page='pass';render()}
+let offerEl=null;
+function passOffer(label,login,update){
+  if(offerEl)offerEl.remove();
+  const o=el('div',null,'offer');o.id='offer';offerEl=o;
+  const t=el('div',null,'t');t.append(el('b',update?'Обновить пароль?':'Сохранить логин и пароль?'),el('small',(login?login+' · ':'')+label));
+  const answer=a=>{o.remove();offerEl=null;if(native&&native.passAnswer)native.passAnswer(a)};
+  const save=el('button',update?'Обновить':'Сохранить','go'),later=el('button','Позже'),never=el('button','Никогда');
+  never.title='Не предлагать для этого приложения';
+  save.onclick=()=>answer('save');later.onclick=()=>answer('later');never.onclick=()=>answer('never');
+  o.append(t,save,later,never);$('kb').appendChild(o);
+  setTimeout(()=>{if(offerEl===o){o.remove();offerEl=null}},25000);
+}
+function buildPass(){
+  const box=el('div');box.id='pass';
+  const seg=el('div',null,'seg');
+  const back=el('button','‹ Назад');back.onclick=()=>{page='abc';render()};seg.appendChild(back);box.appendChild(seg);
+  const note=t=>box.appendChild(el('div',t,'note'));
+  if(!native||!native.passStatus){note('Glyph Pass работает только в установленной клавиатуре на Android: пароли хранятся в зашифрованном хранилище устройства, а не на этой странице.');return box}
+  let st={};try{st=JSON.parse(native.passStatus())}catch(e){}
+  if(!st.secure){note('Чтобы пользоваться Glyph Pass, включите блокировку экрана (PIN, пароль, рисунок или отпечаток). Без неё пароли хранить небезопасно.');return box}
+  if(!st.unlocked){
+    note('Пароли заблокированы. Подтвердите, что это вы, и они станут доступны на минуту.'+(st.count?'\nСохранено записей: '+st.count:''));
+    const b=el('button','Разблокировать','bigbtn');b.onclick=()=>native.passUnlock();box.appendChild(b);return box;
+  }
+  let items=[];try{items=JSON.parse(native.passList())}catch(e){}
+  if(!items.length){note('Пока ничего не сохранено. После ввода пароля клавиатура предложит сохранить логин и пароль.');return box}
+  const list=el('div',null,'tl');
+  items.forEach(it=>{
+    const row=el('div',null,'trow'),who=el('div',null,'who');
+    who.append(el('b',it.label||it.pkg),el('small',(it.here?'Это приложение · ':'')+(it.login||'без логина')));
+    const lg=el('button','Логин','pbtn'),pw=el('button','Пароль','pbtn'),del=el('button','✕','pbtn');
+    lg.onclick=()=>native.passFill(it.id,'login');
+    pw.onclick=()=>native.passFill(it.id,'password');
+    let armed=false,tm;
+    del.onclick=()=>{if(!armed){armed=true;del.classList.add('sure');del.textContent='Удалить?';tm=setTimeout(()=>{armed=false;del.classList.remove('sure');del.textContent='✕'},2500)}
+      else{clearTimeout(tm);native.passDelete(it.id);render()}};
+    if(!it.login)lg.disabled=true;
+    row.append(who,lg,pw,del);list.appendChild(row);
+  });
+  box.appendChild(list);
+  if(st.left)setTimeout(()=>{if(page==='pass')render()},st.left*1000+300);
+  return box;
+}
+
+// ---- голосовой ввод ----
+let listening=false, rec=null;
+function voiceState(on,msg){
+  listening=on;
+  const b=document.querySelector('#bar [data-id=mic]');if(b)b.classList.toggle('on',on);
+  if(msg)flash(msg);
+}
+function voice(){
+  const tag=lang==='ru'?'ru-RU':'en-US';
+  if(native){if(listening)native.stopVoice();else native.startVoice(tag);return}
+  const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+  if(!SR){flash('Голосовой ввод не поддерживается этим браузером');return}
+  if(listening&&rec){rec.stop();return}
+  rec=new SR();rec.lang=tag;rec.interimResults=false;
+  rec.onresult=e=>{const t=Array.from(e.results).slice(e.resultIndex).map(r=>r[0].transcript).join(' ').trim();if(t)commit(t+' ')};
+  rec.onend=()=>voiceState(false);
+  rec.onerror=e=>{voiceState(false);flash(e.error==='not-allowed'?'Нет доступа к микрофону':'Голос: '+e.error)};
+  try{rec.start();voiceState(true)}catch(e){voiceState(false)}
+}
+
+// ---- эмодзи как картинка ----
+function emojiPng(text){
+  const cv=document.createElement('canvas');cv.width=cv.height=512;
+  const x=cv.getContext('2d');let fs=380;
+  const font=f=>`${f}px "Noto Color Emoji","Apple Color Emoji","Segoe UI Emoji",sans-serif`;
+  x.font=font(fs);const w=x.measureText(text).width;
+  if(w>470){fs=Math.floor(fs*470/w);x.font=font(fs)}
+  x.textAlign='center';x.textBaseline='alphabetic';
+  x.fillText(text,256,256+fs*.35);
+  return cv;
+}
+function flash(msg){
+  if(native){if(native.toast)native.toast(msg);return}
+  const o=$('out');if(o){const p=o.placeholder;o.placeholder=msg;setTimeout(()=>o.placeholder=p,1800)}
+}
+async function sendSticker(text){
+  const cv=emojiPng(text);
+  if(native){native.sendSticker(cv.toDataURL('image/png').split(',')[1],text);return}
+  try{
+    const blob=await new Promise(r=>cv.toBlob(r,'image/png'));
+    await navigator.clipboard.write([new ClipboardItem({'image/png':blob})]);
+    flash('Стикер скопирован как картинка');
+  }catch(e){commit(text);flash('Браузер не даёт скопировать картинку, вставлен эмодзи')}
+}
+// склеивает соседние эмодзи в официальные составные (❤️+🔥 → ❤️‍🔥), если такие существуют
+let RGI=null;try{RGI=new RegExp('^\\p{RGI_Emoji}$','v')}catch(e){}
+function mergeEmoji(list){
+  const out=[];
+  for(const e of list){
+    const prev=out[out.length-1];
+    if(RGI&&prev!==undefined){
+      const a=prev+'\u200d'+e,b=e+'\u200d'+prev;
+      if(RGI.test(a)){out[out.length-1]=a;continue}
+      if(RGI.test(b)){out[out.length-1]=b;continue}
+    }
+    out.push(e);
+  }
+  return out;
+}
+let combo=false, tray=[];
+function drawTray(){
+  const t=$('tray');if(!t)return;
+  t.style.display=combo?'flex':'none';
+  const it=t.querySelector('.items');it.textContent='';
+  if(!tray.length)it.appendChild(el('i','Выберите 2–4 эмодзи'));
+  tray.forEach((e,i)=>{const sp=el('span',e);sp.onclick=()=>{tray.splice(i,1);drawTray()};it.appendChild(sp)});
+}
+const trayText=()=>mergeEmoji(tray).join('');
+
+// списки строятся один раз и запоминают место прокрутки
+function buildList(id,groups){
+  if(cache[id])return cache[id];
+  const list=el('div',null,'list '+id);
+  for(const [name,items] of Object.entries(groups)){
+    const sec=el('section');sec.appendChild(el('h3',name));
+    const g=el('div',null,/^(Каомодзи|Шаблоны|Декор)/.test(name)?'cells wide':'cells');
+    items.forEach(c=>{const b=el('button',c);
+      if(id==='emoji'||id==='sym'){
+        let t,fired=false;
+        b.onpointerdown=()=>{fired=false;if(id==='sym'||opt.sticker)t=setTimeout(()=>{fired=true;buzz();id==='sym'?copyText(c):sendSticker(c)},450)};
+        const stop=()=>clearTimeout(t);
+        b.onpointerup=stop;b.onpointercancel=b.onpointerleave=stop;
+        b.onclick=()=>{if(fired){fired=false;return}
+          if(id==='emoji'&&combo){if(tray.length<4)tray.push(c);drawTray()}else commit(c)};
+        b.oncontextmenu=e=>e.preventDefault();
+      }else b.onclick=()=>commit(c);
+      g.appendChild(b)});
+    sec.appendChild(g);list.appendChild(sec);
+  }
+  list.onscroll=()=>{scroll[id]=list.scrollTop};
+  return cache[id]=list;
+}
+
+// ---- переводчик ----
+const LANGS=[['auto','Авто'],['ru','Русский'],['en','English'],['de','Deutsch'],['fr','Français'],['es','Español'],['it','Italiano'],['pt','Português'],['tr','Türkçe'],['uk','Українська'],['pl','Polski'],['zh-CN','中文'],['ja','日本語'],['ko','한국어'],['ar','العربية']];
+let trFrom=store('trFrom')||'auto', trTo=store('trTo')||'en', trSrc='', trOut='', trSeq=0;
+function fieldText(){
+  if(native)return native.fieldText();
+  const o=$('out'),a=o.selectionStart,b=o.selectionEnd;
+  return a!==b?o.value.slice(a,b):o.value;
+}
+function replaceField(t){
+  if(native){native.replaceField(t);return}
+  const o=$('out');
+  if(o.selectionStart!==o.selectionEnd)o.setRangeText(t,o.selectionStart,o.selectionEnd,'end');else o.value=t;
+  o.focus();demoCaps();
+}
+const decode=h=>{const t=document.createElement('textarea');t.innerHTML=h;return t.value};
+function chunks(text,max=450){
+  const parts=text.match(/[^.!?\n]+[.!?\n]*\s*/g)||[text],out=[];let cur='';
+  for(let p of parts){
+    while(p.length>max){if(cur){out.push(cur);cur=''}out.push(p.slice(0,max));p=p.slice(max)}
+    if((cur+p).length>max){out.push(cur);cur=p}else cur+=p;
+  }
+  if(cur)out.push(cur);return out;
+}
+// бесплатный сервис MyMemory: до 500 символов за запрос
+async function translateText(text,from,to){
+  const out=[];
+  for(const c of chunks(text)){
+    const pair=(from==='auto'?'Autodetect':from)+'|'+to;
+    const r=await fetch('https://api.mymemory.translated.net/get?q='+encodeURIComponent(c)+'&langpair='+encodeURIComponent(pair));
+    const j=await r.json();
+    if(+j.responseStatus!==200)throw new Error(j.responseDetails||'Ошибка сервиса');
+    const t=decode(j.responseData.translatedText);
+    if(/^MYMEMORY WARNING/i.test(t))throw new Error('Дневной лимит бесплатного перевода исчерпан');
+    out.push(t);
+  }
+  return out.join('');
+}
+function buildTranslator(){
+  const box=el('div');box.id='tr';
+  if(!opt.translate){
+    const n=el('div',null,'box dim');
+    n.textContent='Переводчик отправляет текст из поля ввода в интернет-сервис MyMemory, пока вы не нажмёте «Перевести». По умолчанию он выключен, чтобы всё, что вы печатаете, оставалось на устройстве.';
+    const on=el('button','Включить переводчик','act go');
+    on.onclick=()=>{opt.translate=true;store('translate','1');render()};
+    box.append(n,on);return box;
+  }
+  const chip=(label,list,cur,set)=>{
+    const row=el('div',null,'chips');row.appendChild(el('b',label));
+    list.forEach(([c,n])=>{const b=el('button',n,c===cur?'sel':'');b.onclick=()=>{set(c);run()};row.appendChild(b)});
+    return row;
+  };
+  const from=chip('Из',LANGS,trFrom,c=>{trFrom=c;store('trFrom',c)});
+  const to=chip('На',LANGS.slice(1),trTo,c=>{trTo=c;store('trTo',c)});
+  const src=el('div',null,'box'),res=el('div',null,'box dim');
+  const acts=el('div',null,'acts');
+  const back=el('button','‹','act'),swap=el('button','⇄','act'),rep=el('button','Заменить','act go'),ins=el('button','Вставить','act');
+  back.onclick=()=>{page='abc';render()};
+  swap.onclick=()=>{if(trFrom!=='auto'){[trFrom,trTo]=[trTo,trFrom]}else{trFrom=trTo;trTo=trTo==='en'?'ru':'en'}
+    store('trFrom',trFrom);store('trTo',trTo);render()};
+  rep.onclick=()=>{if(trOut){replaceField(trOut);page='abc';render()}};
+  ins.onclick=()=>{if(trOut){commit(trOut);page='abc';render()}};
+  acts.append(back,swap,rep,ins);
+  box.append(from,to,src,res,acts);
+  async function run(){
+    const id=++trSeq;trSrc=fieldText().trim();trOut='';
+    src.textContent=trSrc||'Напечатайте текст в поле или выделите его';src.classList.toggle('dim',!trSrc);
+    res.classList.add('dim');
+    [...from.querySelectorAll('button')].forEach((b,i)=>b.classList.toggle('sel',LANGS[i][0]===trFrom));
+    [...to.querySelectorAll('button')].forEach((b,i)=>b.classList.toggle('sel',LANGS[i+1][0]===trTo));
+    if(!trSrc){res.textContent='';return}
+    res.textContent='Перевожу…';
+    try{const t=await translateText(trSrc,trFrom,trTo);if(id!==trSeq)return;trOut=t;res.textContent=t;res.classList.remove('dim')}
+    catch(e){if(id!==trSeq)return;res.textContent='Не удалось перевести: '+(e&&e.message&&e.message!=='Failed to fetch'?e.message:'нет доступа к интернету')}
+  }
+  setTimeout(run,0);
+  return box;
+}
+
+function toggle(box,k,title,note,onchange){
+  const b=el('button',null,'card');b.setAttribute('role','switch');b.setAttribute('aria-checked',opt[k]);
+  const t=el('span',title);if(note)t.appendChild(el('small',note));
+  b.append(t,el('i',null,'sw'));
+  b.onclick=()=>{opt[k]=!opt[k];store(k,opt[k]?'1':'0');b.setAttribute('aria-checked',opt[k]);if(k==='glass')applyGlass();if(onchange)onchange(opt[k])};
+  box.appendChild(b);
+}
+function dot(c,sel,fn){const d=el('button',null,'dot'+(sel?' sel':''));d.style.background=c;d.setAttribute('aria-label',c);d.onclick=fn;return d}
+function slider(box,k,title,min,max,fmt,onchange){
+  const c=el('div',null,'card slider'),top=el('div',null,'srow'),val=el('b',fmt(opt[k])),inp=el('input');
+  inp.type='range';inp.min=min;inp.max=max;inp.value=opt[k];
+  inp.oninput=()=>{opt[k]=+inp.value;val.textContent=fmt(opt[k]);store(k,opt[k]);if(onchange)onchange(opt[k])};
+  top.append(el('span',title),val);c.append(top,inp);box.appendChild(c);
+}
+function buildSettings(){
+  const box=el('div');box.id='settings';
+  const head=t=>box.appendChild(el('div',t,'sec'));
+  head('Нажатие клавиш');
+  toggle(box,'fx','Цветные эффекты нажатия','Свечение под клавишей');
+  slider(box,'glowpow','Яркость свечения',20,100,v=>v+'%');
+  toggle(box,'pop','Увеличенная буква');
+  toggle(box,'vib','Вибрация при печати');
+  toggle(box,'click','Звук нажатия');
+  slider(box,'holdms','Задержка долгого нажатия',150,700,v=>v+' мс');
+  head('Ввод');
+  toggle(box,'autocaps','Заглавная в начале предложения');
+  toggle(box,'dblspace','Двойной пробел ставит точку');
+  toggle(box,'numrow','Ряд цифр',null,()=>{});
+  head('Эмодзи и перевод');
+  toggle(box,'sticker','Эмодзи стикером по долгому нажатию','Отправляет крупной картинкой, если приложение принимает');
+  toggle(box,'translate','Онлайн-переводчик','Текст уходит в сервис MyMemory только при переводе');
+  head('Символы по зажатию');
+  toggle(box,'holdsym','Символы по зажатию клавиш','Ё и Ъ работают всегда');
+  toggle(box,'hints','Подписи символов на клавишах');
+  const edit=el('button',null,'card');edit.append(el('span','Выбрать символы и панель точки'),el('span','›','chev'));
+  edit.onclick=()=>{holdDot=false;page='holds';render()};box.appendChild(edit);
+  head('Плитки');
+  const ed=el('button',null,'card');ed.append(el('span','Редактор плиток верхней панели'),el('span','›','chev'));
+  ed.onclick=()=>{page='tiles';render()};box.appendChild(ed);
+  head('Glyph Pass');
+  toggle(box,'passoffer','Предлагать сохранить пароль','После ввода пароля в поле пароля',v=>{if(native&&native.setPassOffer)native.setPassOffer(v)});
+  const pm=el('button',null,'card');pm.append(el('span','Открыть Glyph Pass'),el('span','›','chev'));
+  pm.onclick=()=>{page='pass';render()};box.appendChild(pm);
+  head('Внешний вид');
+  const th=el('button',null,'card');th.setAttribute('role','switch');th.setAttribute('aria-checked',root.classList.contains('light'));
+  th.append(el('span','Светлая тема'),el('i',null,'sw'));
+  th.onclick=()=>{const l=root.classList.toggle('light');store('theme',l?'light':'dark');th.setAttribute('aria-checked',l)};
+  box.appendChild(th);
+  toggle(box,'glass','Liquid Glass','Прозрачная клавиатура без фона');
+  slider(box,'height','Высота клавиатуры',80,130,v=>v+'%',applyHeight);
+  toggle(box,'spacelabel','Название языка на пробеле');
+  if(native)toggle(box,'overlay','Поверх приложения','Экран не сдвигается; применится при следующем открытии',v=>native.setOverlay(v));
+  head('Цвета эффектов');
+  const row=el('div',null,'swatches');box.appendChild(row);
+  const save=()=>{store('colors',JSON.stringify(opt.colors));drawColors()};
+  function drawColors(){
+    row.textContent='';
+    [...PALETTE,...opt.colors.filter(c=>!PALETTE.includes(c))].forEach(c=>{
+      row.appendChild(dot(c,opt.colors.includes(c),()=>{
+        const i=opt.colors.indexOf(c);
+        if(i>=0){if(opt.colors.length>1)opt.colors.splice(i,1)}else opt.colors.push(c);
+        save()}))});
+  }
+  drawColors();
+  const mix=el('div',null,'mix'),hue=el('input'),prev=dot('#ff0000',false,()=>{}),add=el('button','Добавить','plain'),reset=el('button','Сброс','plain');
+  hue.type='range';hue.min=0;hue.max=360;hue.value=0;
+  const hsl=()=>`hsl(${hue.value},90%,55%)`;
+  const hex=c=>{const x=document.createElement('canvas').getContext('2d');x.fillStyle=c;return x.fillStyle};
+  hue.oninput=()=>prev.style.background=hsl();
+  add.onclick=()=>{const c=hex(hsl());if(!opt.colors.includes(c))opt.colors.push(c);save()};
+  reset.onclick=()=>{opt.colors=COLORS_DEF.slice();save()};
+  mix.append(prev,hue,add,reset);box.appendChild(mix);
+  head('Цвет акцента');
+  const acc=el('div',null,'swatches');box.appendChild(acc);
+  (function drawAccent(){
+    acc.textContent='';
+    const a=dot('',!opt.accent,()=>{opt.accent='';store('accent','');applyAccent();drawAccent()});a.classList.add('auto');a.title='Авто';acc.appendChild(a);
+    ACCENTS.forEach(c=>acc.appendChild(dot(c,opt.accent===c,()=>{opt.accent=c;store('accent',c);applyAccent();drawAccent()})));
+  })();
+  return box;
+}
+
+// выбор символа по зажатию для каждой клавиши
+let tilesScroll=0;
+function buildTiles(){
+  const box=el('div');box.id='tiles';
+  const seg=el('div',null,'seg');
+  const back=el('button','‹ Назад');back.onclick=()=>{page='settings';render()};
+  const reset=el('button','Сброс');reset.onclick=()=>{tiles=TILE_DEF.slice();saveTiles();render()};
+  seg.append(back,reset,el('span','Включайте, меняйте порядок',null));
+  seg.lastChild.style.cssText='align-self:center;font-size:12px;color:var(--sub);margin-left:4px';
+  box.appendChild(seg);
+  const list=el('div',null,'tl');
+  const all=Object.keys(TILES).filter(id=>!TILES[id].native||native);
+  [...tiles,...all.filter(id=>!tiles.includes(id))].forEach(id=>{
+    const t=TILES[id],vis=tiles.includes(id),i=tiles.indexOf(id);
+    const row=el('div',null,'trow'+(vis?'':' off')),ic=el('span',null,'tic');
+    if(ICON[t.icon])ic.innerHTML=ICON[t.icon];else ic.textContent=t.icon;
+    const up=el('button','↑','mv'),dn=el('button','↓','mv');
+    up.disabled=!vis||i===0;dn.disabled=!vis||i===tiles.length-1;
+    up.onclick=()=>{[tiles[i-1],tiles[i]]=[tiles[i],tiles[i-1]];saveTiles();render()};
+    dn.onclick=()=>{[tiles[i+1],tiles[i]]=[tiles[i],tiles[i+1]];saveTiles();render()};
+    const sw=el('button',null,'tsw');sw.setAttribute('role','switch');sw.setAttribute('aria-checked',vis);sw.appendChild(el('i',null,'sw'));
+    if(id==='settings')sw.disabled=true;
+    sw.onclick=()=>{if(vis)tiles.splice(i,1);else tiles.push(id);saveTiles();render()};
+    row.append(ic,el('span',t.t,'tname'),up,dn,sw);list.appendChild(row);
+  });
+  list.onscroll=()=>{tilesScroll=list.scrollTop};
+  box.appendChild(list);
+  setTimeout(()=>list.scrollTop=tilesScroll,0);
+  return box;
+}
+
+let holdSel=null, holdDot=false;
+function buildHolds(){
+  const box=el('div');box.id='holds';
+  const seg=el('div',null,'seg');
+  const back=el('button','‹ Назад');back.onclick=()=>{page='settings';render()};seg.appendChild(back);
+  [['ru','Русская'],['en','English'],['dot','Точка']].forEach(([l,n])=>{
+    const on=l==='dot'?holdDot:(!holdDot&&l===lang);
+    const b=el('button',n,on?'on':'');
+    b.onclick=()=>{if(l==='dot')holdDot=true;else{holdDot=false;lang=l}holdSel=null;render()};seg.appendChild(b)});
+  const reset=el('button','Сброс');
+  reset.onclick=()=>{if(holdDot){dotp=DOT_DEF.slice();store('dotpanel',JSON.stringify(dotp))}else{holds={};store('holds','{}')}refresh()};
+  seg.appendChild(reset);box.appendChild(seg);
+  const grid=el('div',null,'hk'),cells={};
+  const mk=(row,id,main)=>{const b=el('button');b.append(el('b',main),el('i'));
+    if(id!=='0'||!holdDot)b.onclick=()=>{holdSel=id;refresh()};else b.style.opacity=.5;
+    cells[id]=b;row.appendChild(b)};
+  if(holdDot){
+    for(let r=0;r<2;r++){const row=el('div',null,'hr');for(let i=r*6;i<r*6+6;i++)mk(row,String(i),'');grid.appendChild(row)}
+  }else LAYOUT[lang].forEach(r=>{const row=el('div',null,'hr');[...r].forEach(c=>mk(row,c,c.toUpperCase()));grid.appendChild(row)});
+  box.appendChild(grid);
+  function refresh(){for(const id in cells){const b=cells[id];b.classList.toggle('on',id===holdSel);
+    if(holdDot)b.firstChild.textContent=dotp[+id]||'·';else b.lastChild.textContent=holdOf(id)}}
+  const set=v=>{if(holdSel===null)return;
+    if(holdDot){dotp[+holdSel]=v;store('dotpanel',JSON.stringify(dotp))}
+    else{holds[holdSel]=v;store('holds',JSON.stringify(holds))}
+    refresh()};
+  const groups={'Убрать':['нет']};
+  ['Пунктуация','Математика','Скобки','Валюта','Звёзды','Сердца','Стрелки','Значки','Греческие буквы','Цифры и дроби'].forEach(n=>groups[n]=SYM[n]);
+  const list=el('div',null,'list');
+  for(const [n,items] of Object.entries(groups)){
+    const sec=el('section');sec.appendChild(el('h3',n==='Убрать'?'Выберите клавишу, затем символ':n));
+    const g=el('div',null,n==='Убрать'?'cells wide':'cells');
+    items.forEach(c=>{const b=el('button',c);b.onclick=()=>set(c==='нет'?'':c);g.appendChild(b)});
+    sec.appendChild(g);list.appendChild(sec)}
+  box.appendChild(list);
+  refresh();return box;
+}
+
+function render(){
+  renderBar();
+  document.querySelectorAll('.pop').forEach(p=>p.remove());
+  const m=$('main');m.textContent='';
+  if(page==='holds'){m.appendChild(buildHolds());return}
+  if(page==='tr'){m.appendChild(buildTranslator());return}
+  if(page==='tiles'){m.appendChild(buildTiles());return}
+  if(page==='search'){m.appendChild(buildSearch());return}
+  if(page==='pass'){m.appendChild(buildPass());return}
+  if(page==='font'||page==='sym'||page==='emoji'||page==='settings'){
+    if(page==='settings')m.appendChild(buildSettings());
+    else if(page==='font'){
+      const g=el('div');g.id='grid';
+      FONTS.forEach((f,i)=>{
+        const usable=lang!=='ru'||f[2];
+        const b=el('button',usable?f[1](lang==='ru'?'Привет':'Hello'):f[1]('Hello')+' · EN');
+        if(i===font)b.style.outline='2px solid var(--ac)';
+        b.onclick=()=>{font=i;if(!usable)lang='en';page='abc';render()};g.appendChild(b)});
+      m.appendChild(g);
+    }else{
+      const list=buildList(page,page==='emoji'?EMOJI:SYM);
+      m.appendChild(list);list.scrollTop=scroll[page]||0;
+      if(page==='emoji'){
+        const t=el('div');t.id='tray';t.append(el('div',null,'items'));
+        const ins=el('button','Вставить'),st=el('button','Стикер','go'),clr=el('button','✕');
+        ins.onclick=()=>{if(tray.length){commit(trayText());tray=[];drawTray()}};
+        st.onclick=()=>{if(tray.length){sendSticker(trayText());tray=[];drawTray()}};
+        clr.onclick=()=>{tray=[];drawTray()};
+        t.append(ins,st,clr);m.appendChild(t);drawTray();
+      }
+    }
+    const r=el('div',null,'row');r.style.flex='0 0 19%';
+    r.append(key('АБВ',()=>go('abc'),{cls:'fn',w:144}));
+    if(page==='emoji')r.append(key('🧩',()=>{combo=!combo;if(!combo)tray=[];drawTray();r.querySelector('.combo').classList.toggle('on',combo)},{cls:'fn combo'+(combo?' on':''),w:105}));
+    r.append(key('Пробел',space,{cls:'space',w:page==='emoji'?535:640,instant:true}),
+      key('',backspace,{cls:'fn',icon:'back',repeat:true,w:144}),key('',enter,{cls:'fn',icon:'enter',w:155}));
+    m.appendChild(r);return;
+  }
+  const letters=page==='abc';
+  const rows=LAYOUT[letters?lang:page];
+  const withNum=opt.numrow||!letters, off=withNum?0:1;
+  (withNum?['1234567890',...rows]:rows).forEach((chs,i)=>{
+    const ri=i+off;
+    const r=el('div',null,ri?'row':'row num');
+    if(ri===3){
+      r.appendChild(letters
+        ?key('',()=>{const n=Date.now();shift=shift===0?1:(shift===1&&n-lastShift<400?2:0);lastShift=n;applyShift()},{cls:'fn',icon:'shift',w:lang==='ru'?105:150})
+        :key(page==='s1'?'1/2':'2/2',()=>{page=page==='s1'?'s2':'s1';render()},{cls:'fn',w:150}));
+      if(letters)r.lastChild.id='shift';
+    }
+    [...chs].forEach(c=>{
+      if(ri===0){r.appendChild(key(FONTS[font][1](c),()=>commit(FONTS[font][1](c)),{char:true}));return}
+      const h=letters?getHold(c):null;
+      const k=key(keyText(c,letters),()=>type(c),{hint:opt.hints&&h?h.toUpperCase():null,alt:h,char:true});
+      k.firstChild.dataset.c=c;r.appendChild(k);
+    });
+    if(ri===3)r.appendChild(key('',backspace,{cls:'fn',icon:'back',repeat:true,w:letters&&lang==='ru'?105:150}));
+    // ряд из 9 английских букв с отступами по краям
+    if(lang==='en'&&letters&&ri===2){r.style.paddingLeft=r.style.paddingRight='6.2%'}
+    m.appendChild(r);
+  });
+  const r=el('div',null,'row');
+  r.append(
+    key(letters?'!#1':'АБВ',()=>{page=letters?'s1':'abc';render()},{cls:'fn',w:144}),
+    key('',()=>{lang=lang==='ru'?'en':'ru';page='abc';if(lang==='ru'&&!FONTS[font][2])font=0;render()},
+      {cls:'fn',icon:'globe',w:105,hold:native?()=>native.switchKeyboard():null}),
+    key(',',()=>type(','),{w:105,char:true}),
+    key(opt.spacelabel?(lang==='ru'?'Русский':'English'):'',space,{cls:'space',w:433,instant:true}),
+    key('.',()=>type('.'),{w:105,char:true,panel:()=>dotp.filter((c,i)=>i===0||c)}),
+    key('',enter,{cls:'fn',icon:'enter',w:155}));
+  m.appendChild(r);
+  applyShift();
+}
+
+$('copy').onclick=async()=>{
+  const o=$('out');
+  try{await navigator.clipboard.writeText(o.value)}catch(e){o.select();document.execCommand('copy')}
+  $('copy').textContent='Скопировано ✓';setTimeout(()=>$('copy').textContent='Скопировать',1500);
+};
+$('out').onclick=demoCaps;
+render();
+if(!native)setCaps(true);
+</script>
+</body></html>
