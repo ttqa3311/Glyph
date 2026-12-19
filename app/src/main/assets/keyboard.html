@@ -1,0 +1,1381 @@
+<!DOCTYPE html>
+<html lang="ru"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>Glyph Keys</title>
+<style>
+:root{--top:#17171a;--bg:#000;--key:#2b2b2e;--fn:#19191c;--tx:#f7f7f7;--sub:#b9b9be;--ac:#5b8cf5;--u:min(.0926vw,.45px)}
+:root.light{--top:#f0f1f4;--bg:#e6e7eb;--key:#fff;--fn:#d2d5db;--tx:#17181a;--sub:#5f636b;--ac:#2f6be6}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;overflow:hidden}
+body{display:flex;flex-direction:column;background:var(--bg);color:var(--tx);font-family:system-ui,sans-serif;user-select:none;-webkit-user-select:none}
+svg{fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+#top{flex:1;display:flex;flex-direction:column;padding:12px;gap:8px;min-height:60px}
+textarea{flex:1;width:100%;resize:none;border:1px solid var(--key);border-radius:20px;padding:12px 16px;font:20px system-ui,sans-serif;background:var(--top);color:var(--tx);user-select:text;-webkit-user-select:text}
+#copy{align-self:flex-end;border:0;border-radius:20px;padding:9px 20px;background:var(--ac);color:#fff;font-size:15px}
+#kb{position:relative;overflow:hidden;overflow:clip;flex:none;height:calc(864*var(--u)*var(--kh,1));display:flex;flex-direction:column;background:var(--bg);touch-action:manipulation}
+body.ime #top{display:none}
+body.ime #kb{height:100%}
+#bar{flex:0 0 13.4%;display:flex;align-items:center;justify-content:space-between;padding:0 3.4%;background:var(--top);min-height:0}
+#bar button{height:73%;aspect-ratio:1;border:0;border-radius:50%;background:var(--key);color:var(--tx);display:flex;align-items:center;justify-content:center}
+#bar button.on{background:var(--ac);color:#fff}
+#bar svg{width:58%;height:58%}
+#bar b{font-size:calc(38*var(--u));font-weight:600}
+#main{flex:1;display:flex;flex-direction:column;min-height:0;padding:.6% 0 1.5%}
+.row{display:flex;justify-content:center;flex:150 1 0;min-height:0;padding:0 1.45%}
+.row.num{flex-grow:130}
+.k{flex:100 1 0;min-width:0;position:relative;border:0;background:none;padding:calc(17*var(--u)*var(--gp,1)) calc(7*var(--u)*var(--gp,1));color:var(--tx);touch-action:none;font-family:inherit}
+body.ime .k{padding-top:calc(1.9vh*var(--gp,1));padding-bottom:calc(1.9vh*var(--gp,1))}
+.k span{position:relative;isolation:isolate;display:flex;align-items:center;justify-content:center;height:100%;border-radius:calc(18*var(--u));background:var(--key);font-size:calc(72*var(--u)*var(--fs,1));white-space:nowrap;overflow:hidden;transition:transform .24s ease-out}
+.k span::before{content:'';position:absolute;inset:0;z-index:-1;border-radius:inherit;background:var(--hl,#fff);opacity:0;transition:opacity var(--fade,600ms) cubic-bezier(.2,.6,.3,1);pointer-events:none}
+.k small{position:absolute;top:calc(22*var(--u));right:calc(20*var(--u));font-size:calc(29*var(--u)*var(--fs,1));color:var(--sub)}
+.k svg{width:calc(70*var(--u)*var(--fs,1));height:calc(70*var(--u)*var(--fs,1))}
+.k.fn span{background:var(--fn);font-size:calc(52*var(--u)*var(--fs,1))}
+.k.space span{font-size:calc(44*var(--u)*var(--fs,1))}
+.k.hit span{transform:scale(.97);transition:transform 0s}
+.k.hit span::before{opacity:var(--hlp,.55);transition:opacity 0s}
+.k{contain:layout style}
+.k.on{color:var(--ac)}
+.k.lock svg{fill:currentColor}
+#grid,.list{flex:1;overflow-y:auto;min-height:0}
+#grid{display:grid;grid-template-columns:repeat(2,1fr);grid-auto-rows:42px;gap:4px;padding:4px 8px;align-content:start}
+.list{padding:0 8px 4px}
+.list h3{position:sticky;top:0;z-index:1;background:var(--bg);color:var(--sub);font-size:13px;font-weight:600;padding:8px 6px 5px}
+.cells{display:grid;grid-template-columns:repeat(8,1fr);grid-auto-rows:42px;gap:4px}
+.cells.wide{grid-template-columns:repeat(2,1fr)}
+.list section{content-visibility:auto;contain-intrinsic-size:auto 300px}
+#grid button,.cells button{border:0;border-radius:8px;background:var(--key);color:var(--tx);font-size:20px;overflow:hidden;white-space:nowrap}
+.emoji .cells button{background:none;font-size:27px}
+#grid button,.cells.wide button{font-size:15px}
+#bar,#main{position:relative;z-index:1}
+.glow{position:absolute;left:0;top:0;z-index:0;width:calc(300*var(--u));height:calc(300*var(--u));margin:calc(-150*var(--u));border-radius:50%;opacity:0;pointer-events:none;will-change:transform,opacity;transform:translate3d(-9999px,0,0);background:radial-gradient(circle,var(--gc,#0f6) 0,var(--gc,#0f6) 32%,transparent 68%)}
+.pop{position:fixed;z-index:9;width:calc(160*var(--u));height:calc(200*var(--u));display:flex;align-items:center;justify-content:center;border-radius:calc(30*var(--u));background:var(--key);color:var(--tx);font-size:calc(84*var(--u)*var(--fs,1));box-shadow:0 4px 18px #0008;pointer-events:none;white-space:nowrap}
+
+/* Liquid Glass: прозрачная клавиатура без подложки, клавиши из блюра, бликов и светлой кромки */
+:root.glass body:not(.ime){background:radial-gradient(circle at 16% 82%,#8a4a35 0,#0000 30%),radial-gradient(circle at 86% 72%,#2f4f9a 0,#0000 32%),radial-gradient(circle at 52% 100%,#6b2f7a 0,#0000 34%),radial-gradient(circle at 62% 24%,#1c6b66 0,#0000 30%),#0c0e15}
+:root.glass.light body:not(.ime){background:radial-gradient(circle at 16% 80%,#ffb48f 0,#0000 32%),radial-gradient(circle at 86% 70%,#8fb4ff 0,#0000 34%),radial-gradient(circle at 52% 100%,#f0a6ff 0,#0000 36%),radial-gradient(circle at 62% 24%,#8de8dc 0,#0000 32%),#eef0f7}
+:root.glass body.ime{background:transparent}
+:root.glass #kb,:root.glass #bar{background:transparent}
+:root.glass textarea{background:#ffffff14;border-color:#ffffff2e;}
+:root.glass .k span,:root.glass #bar button,:root.glass .cells button,:root.glass #grid button,:root.glass .card,:root.glass .pop,:root.glass .seg button,:root.glass .hk button{
+  background:linear-gradient(135deg,#ffffff38,#ffffff0d 38%,#ffffff08 62%,#ffffff2b);
+  
+  box-shadow:inset 0 0 0 1px #ffffff1f,inset 2px 2px 1px -1.5px #ffffffd9,inset -2px -2px 1px -1.5px #ffffff88,inset 0 0 16px #ffffff14,0 4px 10px #00000030}
+:root.glass .k span{border-radius:calc(30*var(--u))}
+:root.glass .pop{background:linear-gradient(135deg,#ffffff4d,#ffffff1a),#1c1d22e0}
+:root.glass.light .pop{background:linear-gradient(135deg,#fffffff2,#ffffffd0),#fff}
+:root.glass .k.fn span{background:linear-gradient(135deg,#ffffff26,#ffffff05 45%,#ffffff1c),#00000040}
+:root.glass #bar button.on{background:linear-gradient(135deg,#ffffff55,#0000 60%),var(--ac)}
+:root.glass .emoji .cells button{background:none;box-shadow:none;}
+:root.glass .list h3{background:#0000;}
+:root.glass.light .k span,:root.glass.light #bar button,:root.glass.light .cells button,:root.glass.light #grid button,:root.glass.light .card,:root.glass.light .pop,:root.glass.light .seg button,:root.glass.light .hk button{
+  background:linear-gradient(135deg,#ffffffd9,#ffffff55 40%,#ffffff40 62%,#ffffffcc);
+  box-shadow:inset 0 0 0 1px #ffffffb3,inset 2px 2px 1px -1.5px #fff,inset -2px -2px 1px -1.5px #fff,inset 0 0 14px #ffffff66,0 6px 16px #3a468033}
+:root.glass.light .k.fn span{background:linear-gradient(135deg,#ffffffaa,#ffffff30 50%,#ffffff88),#aab2cc40}
+:root.glass.light #bar button.on{background:linear-gradient(135deg,#ffffff66,#0000 60%),var(--ac)}
+:root.glass.light .emoji .cells button{background:none;box-shadow:none}
+/* настройки */
+#settings{flex:1;overflow-y:auto;padding:8px 10px;min-height:0}
+.card{display:flex;align-items:center;justify-content:space-between;gap:10px;width:100%;margin-bottom:8px;padding:12px 16px;border:0;border-radius:22px;background:var(--key);color:var(--tx);font:16px system-ui,sans-serif;text-align:left}
+.sw{flex:none;position:relative;width:64px;height:30px;border-radius:15px;background:#78788052;transition:background-color .2s}
+.sw::after{content:"";position:absolute;top:2px;left:2px;width:39px;height:26px;border-radius:13px;background:#fff;box-shadow:0 2px 6px #0005;transition:transform .25s cubic-bezier(.3,1.5,.5,1),background-color .15s,box-shadow .15s}
+.card[aria-checked=true] .sw{background:#34c759}
+.card[aria-checked=true] .sw::after{transform:translateX(21px)}
+/* при касании бегунок становится стеклянной каплей */
+.card:active .sw::after{background:#ffffff2e;box-shadow:inset 0 1px 1px #fff,inset 0 -1px 2px #ffffffb0,0 3px 10px #0006;transform:scale(1.25)}
+.card[aria-checked=true]:active .sw::after{transform:translateX(21px) scale(1.25)}
+
+.sec{color:var(--sub);font-size:13px;font-weight:600;padding:12px 6px 6px}
+.card small{display:block;color:var(--sub);font-size:12px;margin-top:2px}
+.card .chev{flex:none;color:var(--sub);font-size:20px}
+.swatches{display:flex;flex-wrap:wrap;gap:12px;padding:4px 6px 8px}
+.dot{width:34px;height:34px;border:0;border-radius:50%;box-shadow:inset 0 0 0 1px #ffffff40}
+.dot.sel{outline:3px solid var(--tx);outline-offset:2px}
+.dot.auto{background:linear-gradient(135deg,#5b8cf5 50%,#2f6be6 50%)}
+.mix{display:flex;align-items:center;gap:12px;padding:4px 6px 10px}
+.mix input{flex:1;height:26px;-webkit-appearance:none;appearance:none;border-radius:13px;background:linear-gradient(90deg,#f00,#ff0,#0f0,#0ff,#00f,#f0f,#f00)}
+.mix input::-webkit-slider-thumb{-webkit-appearance:none;width:30px;height:30px;border-radius:50%;background:#fff;border:3px solid #000a}
+.mix .dot{flex:none}
+.mix button.plain,.seg button{white-space:nowrap;border:0;border-radius:16px;padding:7px 12px;background:var(--key);color:var(--tx);font:14px system-ui,sans-serif}
+#holds{flex:1;display:flex;flex-direction:column;min-height:0;padding:4px 8px 0}
+.seg{display:flex;gap:6px;padding-bottom:6px}
+.seg button.on{background:var(--ac);color:#fff}
+.hk{display:flex;flex-direction:column;gap:4px;padding-bottom:6px}
+.hr{display:flex;gap:3px;justify-content:center}
+.hk button{flex:1 1 0;max-width:36px;height:32px;border:0;border-radius:8px;background:var(--key);color:var(--tx);font:14px system-ui,sans-serif;display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1}
+.hk button b{font-weight:500}
+.hk button i{font-style:normal;font-size:10px;color:var(--sub);min-height:11px}
+.hk button.on{outline:2px solid var(--ac)}
+#holds .list{padding:0;flex:1}
+
+.panel{position:fixed;z-index:10;display:grid;grid-template-columns:repeat(6,calc(96*var(--u)));grid-auto-rows:calc(128*var(--u));gap:calc(8*var(--u));padding:calc(14*var(--u));border-radius:calc(40*var(--u));background:var(--key);color:var(--tx);font-size:calc(58*var(--u));box-shadow:0 8px 30px #000a;pointer-events:none}
+.panel div{display:flex;align-items:center;justify-content:center;border-radius:calc(24*var(--u))}
+.panel div.on{background:var(--ac);color:#fff}
+:root.glass .panel{background:linear-gradient(135deg,#ffffff38,#ffffff10 50%,#ffffff2b),#1c1d2299;-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);box-shadow:inset 0 0 0 1px #ffffff26,inset 2px 2px 1px -1.5px #ffffffd9,0 10px 30px #0008}
+:root.glass.light .panel{background:linear-gradient(135deg,#ffffffe6,#ffffff99),#ffffff66}
+.card.slider{flex-direction:column;align-items:stretch;gap:6px}
+.card.slider .srow{display:flex;justify-content:space-between}
+.card.slider input{width:100%;height:26px;accent-color:var(--ac)}
+
+#tray{flex:none;display:flex;align-items:center;gap:6px;padding:4px 10px;min-height:46px}
+#tray .items{flex:1;display:flex;gap:4px;overflow-x:auto;font-size:26px;min-height:38px;align-items:center}
+#tray .items span{padding:0 3px}
+#tray .items i{font-style:normal;font-size:13px;color:var(--sub)}
+#tray button,#tr button.act,#tr .chips button{border:0;border-radius:16px;padding:7px 12px;background:var(--key);color:var(--tx);font:14px system-ui,sans-serif;white-space:nowrap}
+#tray button.go,#tr button.go{background:var(--ac);color:#fff}
+.k.on span{background:var(--ac);color:#fff}
+#tr{flex:1;display:flex;flex-direction:column;min-height:0;padding:4px 8px;gap:6px}
+#tr .chips{display:flex;gap:6px;overflow-x:auto;flex:none;align-items:center;scrollbar-width:none}
+#tr .chips b{flex:none;font-size:12px;color:var(--sub);font-weight:600;width:22px}
+#tr .chips button.sel{background:var(--ac);color:#fff}
+#tr .box{flex:1 1 0;min-height:0;overflow-y:auto;border-radius:14px;padding:8px 12px;background:var(--key);color:var(--tx);font-size:16px;user-select:text;-webkit-user-select:text;white-space:pre-wrap;word-break:break-word}
+#tr .box.dim{color:var(--sub)}
+#tr .acts{display:flex;gap:6px;flex:none}
+#tr .acts button{flex:1}
+:root.glass #tr .box,:root.glass #tr button.act,:root.glass #tr .chips button,:root.glass #tray button{background:linear-gradient(135deg,#ffffff30,#ffffff0a 50%,#ffffff22);box-shadow:inset 0 0 0 1px #ffffff1f,inset 2px 2px 1px -1.5px #ffffffc0}
+:root.glass #tr .chips button.sel,:root.glass #tr button.go,:root.glass #tray button.go{background:var(--ac)}
+
+:root.glass .tsw{display:flex;border:0;background:none;padding:0;flex:none}
+.tsw[aria-checked=true] .sw{background:#34c759}
+.tsw[aria-checked=true] .sw::after{transform:translateX(21px)}
+#tiles{flex:1;display:flex;flex-direction:column;min-height:0;padding:4px 8px 0}
+#tiles .tl{flex:1;overflow-y:auto}
+.trow{display:flex;align-items:center;gap:8px;padding:6px 10px;margin-bottom:6px;border-radius:18px;background:var(--key);color:var(--tx)}
+.trow.off{opacity:.55}
+.trow .tic{flex:none;width:32px;height:32px;border-radius:50%;background:var(--fn);display:flex;align-items:center;justify-content:center;font-weight:600;font-size:12px}
+.trow .tic svg{width:60%;height:60%}
+.trow .tname{flex:1;font-size:15px;min-width:0}
+.trow .mv{flex:none;border:0;border-radius:12px;width:30px;height:32px;background:var(--fn);color:var(--tx);font-size:16px}
+.seg.wrap{flex-wrap:wrap;padding:4px 6px 8px}
+:root.glass .trow{background:linear-gradient(135deg,#ffffff30,#ffffff0a 50%,#ffffff22);box-shadow:inset 0 0 0 1px #ffffff1f,inset 2px 2px 1px -1.5px #ffffffc0}
+:root.glass.light .trow{background:linear-gradient(135deg,#ffffffd9,#ffffff55 50%,#ffffffcc)}
+
+#pass{flex:1;display:flex;flex-direction:column;min-height:0;padding:4px 8px 0}
+#pass .tl{flex:1;overflow-y:auto}
+#pass .note{padding:12px;border-radius:14px;background:var(--key);color:var(--sub);font-size:14px;margin-bottom:8px;line-height:1.35}
+#pass .bigbtn{border:0;border-radius:16px;padding:12px;background:var(--ac);color:#fff;font:15px system-ui,sans-serif}
+.trow .who{flex:1;min-width:0;line-height:1.2}
+.trow .who b{display:block;font-size:14px;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.trow .who small{display:block;font-size:12px;color:var(--sub);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pbtn{flex:none;border:0;border-radius:12px;padding:8px 9px;background:var(--fn);color:var(--tx);font:13px system-ui,sans-serif}
+.pbtn.sure{background:#e5484d;color:#fff}
+#offer{position:absolute;left:8px;right:8px;top:6px;z-index:8;display:flex;align-items:center;gap:6px;padding:8px 10px;border-radius:20px;background:var(--key);color:var(--tx);box-shadow:0 6px 20px #0009;font-size:14px}
+#offer .t{flex:1;min-width:0}
+#offer .t b{display:block}
+#offer .t small{display:block;color:var(--sub);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#offer button{flex:none;border:0;border-radius:14px;padding:7px 9px;background:var(--fn);color:var(--tx);font:13px system-ui,sans-serif}
+#offer button.go{background:var(--ac);color:#fff}
+#bar{gap:2px}
+@supports (container-type:size){#bar{container-type:size}#bar button{height:auto;width:min(73cqh,calc((100cqw - 2px*var(--n,8))/var(--n,8)))}}
+:root.glass #offer{background:linear-gradient(135deg,#ffffff38,#ffffff10 50%,#ffffff2b),#1c1d22cc;-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);box-shadow:inset 0 0 0 1px #ffffff26,inset 2px 2px 1px -1.5px #ffffffd9,0 10px 30px #0008}
+:root.glass.light #offer{background:linear-gradient(135deg,#ffffffe6,#ffffff99),#ffffff80}
+
+#sug{position:absolute;left:0;right:0;top:0;height:13.4%;z-index:3;display:none;align-items:center;gap:calc(10*var(--u));padding:0 3.4%;background:var(--top)}
+#sug.on{display:flex}
+#sug button{flex:1 1 0;min-width:0;height:74%;border:0;border-radius:calc(44*var(--u));background:var(--key);color:var(--tx);font:calc(48*var(--u)*var(--fs,1)) system-ui,sans-serif;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding:0 calc(14*var(--u))}
+#sug button.first{background:var(--ac);color:#fff}
+:root.glass #sug{background:transparent}
+:root.glass #sug button{background:linear-gradient(135deg,#ffffff38,#ffffff0d 40%,#ffffff2b);box-shadow:inset 0 0 0 1px #ffffff1f,inset 2px 2px 1px -1.5px #ffffffd9}
+:root.glass #sug button.first{background:linear-gradient(135deg,#ffffff55,#0000 60%),var(--ac)}
+:root.glass.light #sug button{background:linear-gradient(135deg,#ffffffd9,#ffffff55 50%,#ffffffcc)}
+#clip{flex:1;display:flex;flex-direction:column;min-height:0;padding:4px 8px 0}
+#clip .tl{flex:1;overflow-y:auto;display:grid;grid-template-columns:1fr 1fr;gap:6px;align-content:start;padding-bottom:4px}
+#clip .empty{grid-column:1/-1;padding:28px 12px;text-align:center;color:var(--sub);font-size:14px;line-height:1.4}
+.cc{position:relative;border:0;border-radius:16px;padding:9px 32px 9px 11px;min-height:64px;background:var(--key);color:var(--tx);font:calc(14px*var(--fs,1))/1.28 system-ui,sans-serif;text-align:left;overflow:hidden}
+.cc span{display:-webkit-box;-webkit-line-clamp:4;-webkit-box-orient:vertical;overflow:hidden;word-break:break-word;white-space:pre-wrap}
+.cc i{position:absolute;right:0;width:32px;height:32px;display:flex;align-items:center;justify-content:center;font-style:normal;font-size:18px;color:var(--sub)}
+.cc i.pin{top:0}.cc i.del{bottom:0;font-size:15px}
+.cc i.pin.on{color:#ffc400}
+:root.glass .cc{background:linear-gradient(135deg,#ffffff30,#ffffff0a 50%,#ffffff22);box-shadow:inset 0 0 0 1px #ffffff1f,inset 2px 2px 1px -1.5px #ffffffc0}
+:root.glass.light .cc{background:linear-gradient(135deg,#ffffffd9,#ffffff55 50%,#ffffffcc)}
+
+:root.bold .k span,:root.bold #sug button{font-weight:700}
+:root.hc{--key:#000;--fn:#000;--tx:#fff;--sub:#fff;--bg:#000;--top:#000}
+:root.hc.light{--key:#fff;--fn:#fff;--tx:#000;--sub:#000;--bg:#fff;--top:#fff}
+:root.hc .k span,:root.hc #bar button,:root.hc .cells button,:root.hc #grid button,:root.hc .card,:root.hc .cc,:root.hc #sug button,:root.hc .seg button,:root.hc .trow{background:var(--key)!important;box-shadow:inset 0 0 0 2px var(--tx)!important;font-weight:700}
+:root.hc .k.on span,:root.hc #bar button.on,:root.hc .seg button.on,:root.hc #sug button.first{background:var(--ac)!important;color:#fff}
+:root.hc #kb,:root.hc #bar,:root.hc #sug{background:var(--bg)!important}
+
+#esb{flex:none;margin:4px 8px 2px;padding:calc(26*var(--u)) calc(34*var(--u));border:0;border-radius:calc(60*var(--u));background:var(--key);color:var(--sub);text-align:left;font:calc(44*var(--u)*var(--fs,1)) system-ui,sans-serif}
+:root.glass #esb{background:linear-gradient(135deg,#ffffff30,#ffffff0a 50%,#ffffff22);box-shadow:inset 0 0 0 1px #ffffff1f,inset 2px 2px 1px -1.5px #ffffffc0}
+:root.glass.light #esb{background:linear-gradient(135deg,#ffffffd9,#ffffff55 50%,#ffffffcc)}
+#sug.es{gap:calc(10*var(--u))}
+#sug .eq{flex:0 0 36%;min-width:0;height:74%;display:flex;align-items:center;border-radius:calc(44*var(--u));background:var(--key);padding:0 calc(22*var(--u));font:calc(44*var(--u)*var(--fs,1)) system-ui,sans-serif;white-space:nowrap;overflow:hidden}
+#sug .eq span{overflow:hidden;text-overflow:ellipsis}
+#sug .eq.ph{color:var(--sub)}
+#sug .er{flex:1 1 0;min-width:0;height:100%;display:flex;align-items:center;gap:2px;overflow-x:auto;overflow-y:hidden;scrollbar-width:none;touch-action:pan-x}
+#sug .er::-webkit-scrollbar{display:none}
+#sug .er button{flex:0 0 auto;width:auto;min-width:calc(112*var(--u));height:100%;border-radius:calc(30*var(--u));background:none;font-size:calc(76*var(--u)*var(--fs,1));padding:0 calc(6*var(--u))}
+#sug .er .none{color:var(--sub);font:calc(40*var(--u)) system-ui,sans-serif;padding:0 calc(10*var(--u));white-space:nowrap}
+#sug .eclose{flex:0 0 auto!important;width:calc(110*var(--u));padding:0!important}
+:root.glass #sug .eq{background:linear-gradient(135deg,#ffffff38,#ffffff0d 40%,#ffffff2b);box-shadow:inset 0 0 0 1px #ffffff1f}
+:root.glass #sug .er button{background:none;box-shadow:none}
+#fps{position:absolute;top:2px;left:4px;z-index:9;font:11px monospace;color:#7CFF9A;background:#000b;padding:1px 6px;border-radius:6px;pointer-events:none}
+</style></head><body>
+<div id="top">
+<textarea id="out" inputmode="none" placeholder="Печатайте на клавиатуре ниже"></textarea>
+<button id="copy">Скопировать</button>
+</div>
+<div id="kb">
+<div id="bar"></div>
+<div id="sug"></div>
+<div id="main"></div>
+</div>
+<script>
+"use strict";
+const $=id=>document.getElementById(id);
+const native=window.Android;
+if(native)document.body.classList.add('ime');
+
+/* ---------- шрифты ---------- */
+const UP='ABCDEFGHIJKLMNOPQRSTUVWXYZ', LO='abcdefghijklmnopqrstuvwxyz', DG='0123456789';
+const zip=(from,to)=>{const a=[...to],m={};[...from].forEach((c,i)=>{if(a[i])m[c]=a[i]});return m};
+// сплошные блоки Unicode; holes — буквы, которые в стандарте стоят в другом месте
+function block(u,l,d,holes={}){
+  const m={};
+  const run=(src,start)=>{if(start)[...src].forEach((c,i)=>m[c]=String.fromCodePoint(start+i))};
+  run(UP,u);run(LO,l);run(DG,d);
+  return Object.assign(m,holes);
+}
+const map=m=>s=>[...s].map(c=>m[c]??m[c.toLowerCase()]??c).join('');
+const mark=cp=>s=>[...s].map(c=>c.trim()?c+cp:c).join('');
+const around=(a,b)=>s=>[...s].map(c=>c.trim()?a+c+b:c).join('');
+const between=x=>s=>[...s].join(x);
+const wrap=(a,b)=>s=>a+s+b;
+
+const circled=block(0x24B6,0x24D0,0,zip(DG,'⓪①②③④⑤⑥⑦⑧⑨'));
+const smallcaps=zip(LO,'ᴀʙᴄᴅᴇғɢʜɪᴊᴋʟᴍɴᴏᴘǫʀsᴛᴜᴠᴡxʏᴢ');
+const sup=Object.assign(zip(LO,'ᵃᵇᶜᵈᵉᶠᵍʰⁱʲᵏˡᵐⁿᵒᵖqʳˢᵗᵘᵛʷˣʸᶻ'),zip(DG,'⁰¹²³⁴⁵⁶⁷⁸⁹'));
+const sub=Object.assign(zip('aehijklmnoprstuvx','ₐₑₕᵢⱼₖₗₘₙₒₚᵣₛₜᵤᵥₓ'),zip(DG,'₀₁₂₃₄₅₆₇₈₉'));
+const flip=Object.assign(zip(LO,'ɐqɔpǝɟƃɥᴉɾʞlɯuodbɹsʇnʌʍxʎz'),zip('абвгдежзиклмнопрстуфхцчшщыьэюя','ɐƍʚɹɓǝжεиʞvwноudɔɯʎȸхǹһmmıqєoıʁ'),zip('?!.,','¿¡˙\''));
+const greek=zip(LO,'αвc∂єƒgнιנкℓмησρqяѕтυνωχуz');
+const asian=zip(LO,'卂乃匚ᗪ乇千Ꮆ卄丨ﾌҜㄥ爪几ㄖ卩Ɋ尺丂ㄒㄩᐯ山乂ㄚ乙');
+const curr=zip(LO,'₳฿₵ĐɆ₣₲ⱧłJ₭Ⱡ₥₦Ø₱QⱤ₴₮ɄV₩ӾɎⱫ');
+const tiny=zip('абвгдежзиклмнопрстуфхцчшэюя',[...'ᴀбʙᴦдᴇжɜиᴋлʍʜᴏпᴩᴄᴛуфхцчш϶юя'].join(''));
+const fw={};for(let i=33;i<127;i++)fw[String.fromCharCode(i)]=String.fromCharCode(i+0xFEE0);
+
+// ru:true — стиль работает и с русскими буквами
+const FONTS=[
+ ['Обычный',s=>s,true],
+ ['Bold',map(block(0x1D400,0x1D41A,0x1D7CE))],
+ ['Italic',map(block(0x1D434,0x1D44E,0,{h:'ℎ'}))],
+ ['Bold Italic',map(block(0x1D468,0x1D482,0))],
+ ['Script',map(block(0x1D49C,0x1D4B6,0,{B:'ℬ',E:'ℰ',F:'ℱ',H:'ℋ',I:'ℐ',L:'ℒ',M:'ℳ',R:'ℛ',e:'ℯ',g:'ℊ',o:'ℴ'}))],
+ ['Bold Script',map(block(0x1D4D0,0x1D4EA,0))],
+ ['Fraktur',map(block(0x1D504,0x1D51E,0,{C:'ℭ',H:'ℌ',I:'ℑ',R:'ℜ',Z:'ℨ'}))],
+ ['Bold Fraktur',map(block(0x1D56C,0x1D586,0))],
+ ['Double',map(block(0x1D538,0x1D552,0x1D7D8,{C:'ℂ',H:'ℍ',N:'ℕ',P:'ℙ',Q:'ℚ',R:'ℝ',Z:'ℤ'}))],
+ ['Sans',map(block(0x1D5A0,0x1D5BA,0x1D7E2))],
+ ['Sans Bold',map(block(0x1D5D4,0x1D5EE,0x1D7EC))],
+ ['Sans Italic',map(block(0x1D608,0x1D622,0))],
+ ['Sans Bold Italic',map(block(0x1D63C,0x1D656,0))],
+ ['Mono',map(block(0x1D670,0x1D68A,0x1D7F6))],
+ ['Wide',map(fw)],
+ ['Circle',map(circled)],
+ ['Black Circle',map(block(0x1F150,0x1F150,0,zip(DG,'⓿❶❷❸❹❺❻❼❽❾')))],
+ ['Square',map(block(0x1F130,0x1F130,0))],
+ ['Black Square',map(block(0x1F170,0x1F170,0))],
+ ['Brackets',map(block(0x249C,0x249C,0,zip('123456789','⑴⑵⑶⑷⑸⑹⑺⑻⑼')))],
+ ['Small Caps',map(smallcaps)],
+ ['Мини-капс',map(tiny),true],
+ ['Superscript',map(sup)],
+ ['Subscript',map(sub)],
+ ['Greek',map(greek)],
+ ['Asian',map(asian)],
+ ['Currency',map(curr)],
+ ['Перевёрнутый',map(flip),true,true],
+ ['S̶t̶r̶i̶k̶e̶',mark('\u0336'),true],
+ ['U̲n̲d̲e̲r̲',mark('\u0332'),true],
+ ['D̳o̳u̳b̳l̳e̳',mark('\u0333'),true],
+ ['S̸l̸a̸s̸h̸',mark('\u0338'),true],
+ ['W̴a̴v̴y̴',mark('\u0334'),true],
+ ['D̤o̤t̤s̤',mark('\u0324'),true],
+ ['R̊i̊n̊g̊',mark('\u030A'),true],
+ ['H͎a͎t͎',mark('\u034E'),true],
+ ['Z̷͑a̷͑l̷͑',mark('\u0337\u0351\u0316'),true],
+ ['♥между♥',between('♥'),true],
+ ['★между★',between('★'),true],
+ ['░Блоки░',between('░'),true],
+ ['Р а з р я д',between(' '),true],
+ ['【Скобки】',around('【','】'),true],
+ ['『Уголки』',around('『','』'),true],
+ ['⦑Ромбы⦒',around('⦑','⦒'),true],
+ ['꧁Ник꧂',wrap('꧁','꧂'),true],
+ ['✿Цветы✿',wrap('✿','✿'),true],
+ ['•°Блеск°•',wrap('•°¯`•• ',' ••´¯°•'),true],
+];
+
+/* ---------- символы ---------- */
+const chars=s=>[...s], words=s=>s.split('  ');
+const SYM={
+ 'Сердца':chars('♡♥❤❣❥❦❧ღゝ۵ლʚɞ💘💝💖💗💓💞💕💟💔🩷🧡💛💚💙🩵💜🤎🖤🩶🤍💌🫶😍🥰😻'),
+ 'Звёзды':chars('★☆✦✧✩✪✫✬✭✮✯✰✱✲✳✴✵✶✷✸✹✺✻✼✽✾✿❂⋆⁂⁎∗⚝✢✣✤✥❈❉❊❋✡✨💫🌟⭐🌠'),
+ 'Стрелки':chars('←↑→↓↔↕↖↗↘↙↚↛↜↝↞↟↠↡↢↣↤↥↦↧↩↪↫↬↭↮↯↰↱↲↳↴↵↶↷↺↻⇄⇅⇆⇇⇈⇉⇊⇋⇌⇍⇎⇏⇐⇑⇒⇓⇔⇕⇖⇗⇘⇙⇚⇛⇜⇝⇞⇟⇠⇡⇢⇣⇦⇧⇨⇩➔➘➙➚➛➜➝➞➟➠➡➢➣➤➥➦➧➨➩➪➫➬➭➮➯➱➲➳➵➸➺➻➼➽➾⟵⟶⟷⟸⟹⟺⤴⤵⬅⬆⬇'),
+ 'Цветы и природа':chars('✿❀❁✾✽❃❋✤✥✣❇❈❉❊⚘☘❦❧🌸💮🏵🌹🥀🌺🌻🌼🌷💐🌱🌿🍀🍁🍂🍃🌵🌴🌳🌲🍄🐚🦋🐝🐞'),
+ 'Музыка':chars('♩♪♫♬♭♮♯𝄞𝄢𝄡𝄆𝄇𝄪𝄫𝅘𝅥𝅮🎵🎶🎼🎧🎤🎸🎹🎺🎻🥁'),
+ 'Математика':chars('+−±∓×÷⋅∙∘=≠≈≃≅≡≢≜≤≥≦≧≪≫≺≻<>∝∞√∛∜∑∏∐∫∬∭∮∂∇∆∅∈∉∋∌⊂⊃⊄⊅⊆⊇∪∩∖∀∃∄∧∨¬⊕⊖⊗⊘⊙⊚⊛⊢⊣⊤⊥⊨∥∦∠∡∢∟∴∵∶∷∼≀⌀°′″‴‰‱'),
+ 'Цифры и дроби':chars('½⅓⅔¼¾⅕⅖⅗⅘⅙⅚⅐⅛⅜⅝⅞⅑⅒⁰¹²³⁴⁵⁶⁷⁸⁹⁺⁻⁼⁽⁾ⁿ₀₁₂₃₄₅₆₇₈₉₊₋₌₍₎ⅠⅡⅢⅣⅤⅥⅦⅧⅨⅩⅪⅫⅬⅭⅮⅯ①②③④⑤⑥⑦⑧⑨⑩⑪⑫⑬⑭⑮⑯⑰⑱⑲⑳❶❷❸❹❺❻❼❽❾❿'),
+ 'Греческие буквы':chars('αβγδεζηθικλμνξοπρστυφχψωΓΔΘΛΞΠΣΦΨΩ'),
+ 'Валюта':chars('₽$€£¥¢¤₴₸₩₹₺₫₱₪₦₲₵₡₼₾₿₠₢₣₤₥₧₨₭₮₯₰₳₶₷'),
+ 'Пунктуация':chars('«»„“”‘’‚‛‟‹›—–‒―‐…‥·•‣◦⁃§¶⁋†‡©®℗™℠№℃℉℅℆‽⁉⁈⁇‼¿¡⸮〃※⁊¦‖‗‾⁄¨´`˜ˆˇ˘˙˚˝¯'),
+ 'Скобки':chars('()[]{}⟨⟩《》〈〉「」『』【】〔〕〖〗〘〙〚〛⦃⦄⦅⦆⦇⦈⦉⦊⦋⦌⦍⦎⦑⦒❨❩❪❫❬❭❮❯❰❱❲❳❴❵⌈⌉⌊⌋⸢⸣⸤⸥︵︶︷︸︹︺︻︼︽︾︿﹀﹁﹂﹃﹄'),
+ 'Фигуры':chars('■□▢▣▤▥▦▧▨▩▪▫▬▭▮▯▰▱▲△▴▵▶▷▸▹►▻▼▽▾▿◀◁◂◃◄◅◆◇◈◉◊○◌◍◎●◐◑◒◓◔◕◖◗◘◙◚◛◜◝◞◟◠◡◢◣◤◥◦◧◨◩◪◫◬◭◮◯⬒⬓⬔⬕⬖⬗⬘⬙⬟⬠⬡⬢⬣⭓⭔🔴🟠🟡🟢🔵🟣🟤⚫⚪🟥🟧🟨🟩🟦🟪🟫⬛⬜🔶🔷🔸🔹🔺🔻💠'),
+ 'Рамки и линии':chars('─━│┃┄┅┆┇┈┉┊┋┌┍┎┏┐┑┒┓└┕┖┗┘┙┚┛├┝┠┣┤┥┨┫┬┯┰┳┴┷┸┻┼┿╂╋╌╍╎╏═║╒╓╔╕╖╗╘╙╚╛╜╝╞╟╠╡╢╣╤╥╦╧╨╩╪╫╬╭╮╯╰╱╲╳╴╵╶╷▀▁▂▃▄▅▆▇█▉▊▋▌▍▎▏▐░▒▓▔▕▖▗▘▙▚▛▜▝▞▟'),
+ 'Галочки и кресты':chars('✓✔✅☑✕✖✗✘❌❎☒☐✚✛✜✝✞✟✠☩☨☦†'),
+ 'Значки':chars('⚠⚡☢☣⛔🚫☮☯☸☪✡♻⚕⚖⚔⚒⛏⚓⚙⚛⚜⚐⚑⚰⚱♿⚧☎☏✆✉✂✁✎✏✐✑✒⌂⌘⌥⌃⎋⏎⌫⇪⌚⌛⏳⏰⏱⏲⏵⏸⏹⏺⏭⏮☕♨⚿🔒🔓🔑💡🔔📌📍📎🔗📱💻📷🎁🎀👑💎'),
+ 'Зодиак и планеты':chars('♈♉♊♋♌♍♎♏♐♑♒♓⛎☉☽☾☿♀♁♂♃♄♅♆♇⚳⚴⚵⚶⚷☄🌍🌎🌏🪐'),
+ 'Погода':chars('☀☼☁⛅⛈☂☔☃⛄❄❅❆🌤🌥🌦🌧🌨🌩🌪🌫🌬🌈🌙🌑🌒🌓🌔🌕🌖🌗🌘🌚🌝🌞💧💦🌊🔥'),
+ 'Игры и карты':chars('♔♕♖♗♘♙♚♛♜♝♞♟♠♣♥♦♤♧♢♡⚀⚁⚂⚃⚄⚅⛀⛁⛂⛃🎲🎮🕹🎯🎳🃏🀄🎰🧩'),
+ 'Лица':chars('☺☻☹ツッシ゚ジ㋡ü'),
+ 'Каомодзи: радость':words('(◕‿◕)  (≧◡≦)  (＾▽＾)  ヽ(^o^)ノ  (￣▽￣)  ^_^  (•̀ᴗ•́)و  (ᵔᴥᵔ)  (✿◠‿◠)  ٩(◕‿◕｡)۶  (ﾉ◕ヮ◕)ﾉ*:･ﾟ✧  \\(★ω★)/  (☆▽☆)  (⌒‿⌒)'),
+ 'Каомодзи: любовь':words('(｡♥‿♥｡)  (づ｡◕‿‿◕｡)づ  ♡(˘▽˘>ԅ( ˘⌣˘)  (っ˘з(˘⌣˘ )  (♡μ_μ)  (◍•ᴗ•◍)❤  ( ˘ ³˘)♥  (´♡‿♡`)  ♡(ŐωŐ人)  (づ￣ ³￣)づ'),
+ 'Каомодзи: грусть и злость':words('(ಥ﹏ಥ)  (T_T)  (╥﹏╥)  (｡•́︿•̀｡)  (っ˘̩╭╮˘̩)っ  (>_<)  (╯°□°)╯︵ ┻━┻  (ノಠ益ಠ)ノ  ಠ_ಠ  (¬_¬)  (｀皿´＃)  ┬─┬ノ( º _ ºノ)'),
+ 'Каомодзи: разное':words('¯\\_(ツ)_/¯  (¬‿¬)  ( ͡° ͜ʖ ͡°)  (⊙_⊙)  (-_-) zzz  (・_・;)  (o_O)  (⌐■_■)  ʕ•ᴥ•ʔ  (=^･ω･^=)  ฅ^•ﻌ•^ฅ  (ᵔᴗᵔ)  U・ᴥ・U  <°)))><'),
+ 'Шаблоны ников':words('꧁༒Name༒꧂  ★彡Name彡★  ×͜×Name  ▄︻デName══━一  『Name』亗  ♛┈⛧┈┈•Name  ✿Name✿  ꜱʜᴀᴅᴏᴡ亗  ◥꧁Name꧂◤  ⫷Name⫸  ꧁☆Name☆꧂  ༺Name༻  ☬Name☬  ♡Name♡  ⚔Name⚔  【★】Name  ░▒▓Name▓▒░  ᴠɪᴘ✓Name  Name ツ  ♕Name♕'),
+ 'Декор':words('✿.｡.:*  ☆*:.｡.  ⋆｡°✩  ˚ʚ♡ɞ˚  •°•°•  ═════  ─── ･ ｡ﾟ☆  ♡‧₊˚  ⊹˚₊  ✧･ﾟ:*  ┊͙ ˘͈ᵕ˘͈  ╰┈➤  ︵‿︵‿  ▁▂▃▅▆▇  ¸.•´¯`•.¸  ◦•●◉✿  ◉●•◦  ━━━━◦○◦━━━━  ✦•····•✦  ⊱⋅ ──── ⋅⊰  ❀•°•═════•°•❀  -ˏˋ ♡ ˊˎ-  ☁︎ ｡ ₊°༺  ∘₊✧──✧₊∘'),
+};
+// разделы с длинными строками показываются в две колонки
+const isWide=n=>/^(Каомодзи|Шаблоны|Декор)/.test(n);
+
+// цветные эмодзи живут только в своей панели
+for(const k in SYM)SYM[k]=SYM[k].filter(c=>!/\p{Emoji_Presentation}/u.test(c));
+
+/* ---------- эмодзи ---------- */
+const EMOJI={"Смайлы":["😀","😃","😄","😁","😆","😅","🤣","😂","🙂","🙃","🫠","😉","😊","😇","🥰","😍","🤩","😘","😗","☺️","😚","😙","🥲","😋","😛","😜","🤪","😝","🤑","🤗","🤭","🫢","🫣","🤫","🤔","🫡","🤐","🤨","😐","😑","😶","🫥","😶‍🌫️","😏","😒","🙄","😬","😮‍💨","🤥","🫨","😌","😔","😪","🤤","😴","😷","🤒","🤕","🤢","🤮","🤧","🥵","🥶","🥴","😵","😵‍💫","🤯","🤠","🥳","🥸","😎","🤓","🧐","😕","🫤","😟","🙁","☹️","😮","😯","😲","😳","🥺","🥹","😦","😧","😨","😰","😥","😢","😭","😱","😖","😣","😞","😓","😩","😫","🥱","😤","😡","😠","🤬","😈","👿","💀","☠️","💩","🤡","👹","👺","👻","👽","👾","🤖","😺","😸","😹","😻","😼","😽","🙀","😿","😾","🙈","🙉","🙊"],"Сердца и эмоции":["💋","💌","💘","💝","💖","💗","💓","💞","💕","💟","❣️","💔","❤️‍🔥","❤️‍🩹","❤️","🩷","🧡","💛","💚","💙","🩵","💜","🤎","🖤","🩶","🤍","💯","💢","💥","💫","💦","💨","🕳️","💬","👁️‍🗨️","🗨️","🗯️","💭","💤"],"Жесты и тело":["👋","🤚","🖐️","✋","🖖","🫱","🫲","🫳","🫴","🫷","🫸","👌","🤌","🤏","✌️","🤞","🫰","🤟","🤘","🤙","👈","👉","👆","🖕","👇","☝️","🫵","👍","👎","✊","👊","🤛","🤜","👏","🙌","🫶","👐","🤲","🤝","🙏","✍️","💅","🤳","💪","🦾","🦿","🦵","🦶","👂","🦻","👃","🧠","🫀","🫁","🦷","🦴","👀","👁️","👅","👄","🫦"],"Люди":["👶","🧒","👦","👧","🧑","👱","👨","🧔","👩","🧓","👴","👵","🙍","🙎","🙅","🙆","💁","🙋","🧏","🙇","🤦","🤷","🧑‍⚕️","👨‍⚕️","👩‍⚕️","🧑‍🎓","👨‍🎓","👩‍🎓","🧑‍🏫","👨‍🏫","👩‍🏫","🧑‍⚖️","🧑‍🌾","🧑‍🍳","👨‍🍳","👩‍🍳","🧑‍🔧","🧑‍🏭","🧑‍💼","🧑‍🔬","🧑‍💻","👨‍💻","👩‍💻","🧑‍🎤","👨‍🎤","👩‍🎤","🧑‍🎨","🧑‍✈️","🧑‍🚀","👨‍🚀","👩‍🚀","🧑‍🚒","👮","🕵️","💂","🥷","👷","🫅","🤴","👸","👳","👲","🧕","🤵","👰","🤰","🫃","🫄","🤱","👩‍🍼","👨‍🍼","🧑‍🍼","👼","🎅","🤶","🧑‍🎄","🦸","🦹","🧙","🧚","🧛","🧜","🧝","🧞","🧟","🧌","💆","💇","🚶","🧍","🧎","🏃","💃","🕺","🕴️","👯","🧖","🧗","🤺","🏇","⛷️","🏂","🏌️","🏄","🚣","🏊","⛹️","🏋️","🚴","🚵","🤸","🤼","🤽","🤾","🤹","🧘","🛀","🛌","🧑‍🤝‍🧑","👭","👫","👬","💏","💑","👪","🗣️","👤","👥","🫂","👣"],"Животные":["🐵","🐒","🦍","🦧","🐶","🐕","🦮","🐕‍🦺","🐩","🐺","🦊","🦝","🐱","🐈","🐈‍⬛","🦁","🐯","🐅","🐆","🐴","🫎","🫏","🐎","🦄","🦓","🦌","🦬","🐮","🐂","🐃","🐄","🐷","🐖","🐗","🐽","🐏","🐑","🐐","🐪","🐫","🦙","🦒","🐘","🦣","🦏","🦛","🐭","🐁","🐀","🐹","🐰","🐇","🐿️","🦫","🦔","🦇","🐻","🐻‍❄️","🐨","🐼","🦥","🦦","🦨","🦘","🦡","🐾","🦃","🐔","🐓","🐣","🐤","🐥","🐦","🐧","🕊️","🦅","🦆","🦢","🦉","🦤","🪶","🦩","🦚","🦜","🪽","🐦‍⬛","🪿","🐦‍🔥","🐸","🐊","🐢","🦎","🐍","🐲","🐉","🦕","🦖","🐳","🐋","🐬","🦭","🐟","🐠","🐡","🦈","🐙","🐚","🪸","🪼","🦀","🦞","🦐","🦑","🦪","🐌","🦋","🐛","🐜","🐝","🪲","🐞","🦗","🪳","🕷️","🕸️","🦂","🦟","🪰","🪱","🦠"],"Растения":["💐","🌸","💮","🪷","🏵️","🌹","🥀","🌺","🌻","🌼","🌷","🪻","🌱","🪴","🌲","🌳","🌴","🌵","🌾","🌿","☘️","🍀","🍁","🍂","🍃","🪹","🪺","🍄"],"Еда и напитки":["🍇","🍈","🍉","🍊","🍋","🍋‍🟩","🍌","🍍","🥭","🍎","🍏","🍐","🍑","🍒","🍓","🫐","🥝","🍅","🫒","🥥","🥑","🍆","🥔","🥕","🌽","🌶️","🫑","🥒","🥬","🥦","🧄","🧅","🥜","🫘","🌰","🫚","🫛","🍄‍🟫","🍞","🥐","🥖","🫓","🥨","🥯","🥞","🧇","🧀","🍖","🍗","🥩","🥓","🍔","🍟","🍕","🌭","🥪","🌮","🌯","🫔","🥙","🧆","🥚","🍳","🥘","🍲","🫕","🥣","🥗","🍿","🧈","🧂","🥫","🍱","🍘","🍙","🍚","🍛","🍜","🍝","🍠","🍢","🍣","🍤","🍥","🥮","🍡","🥟","🥠","🥡","🍦","🍧","🍨","🍩","🍪","🎂","🍰","🧁","🥧","🍫","🍬","🍭","🍮","🍯","🍼","🥛","☕","🫖","🍵","🍶","🍾","🍷","🍸","🍹","🍺","🍻","🥂","🥃","🫗","🥤","🧋","🧃","🧉","🧊","🥢","🍽️","🍴","🥄","🔪","🫙","🏺"],"Путешествия":["🌍","🌎","🌏","🌐","🗺️","🗾","🧭","🏔️","⛰️","🌋","🗻","🏕️","🏖️","🏜️","🏝️","🏞️","🏟️","🏛️","🏗️","🧱","🪨","🪵","🛖","🏘️","🏚️","🏠","🏡","🏢","🏣","🏤","🏥","🏦","🏨","🏩","🏪","🏫","🏬","🏭","🏯","🏰","💒","🗼","🗽","⛪","🕌","🛕","🕍","⛩️","🕋","⛲","⛺","🌁","🌃","🏙️","🌄","🌅","🌆","🌇","🌉","♨️","🎠","🛝","🎡","🎢","💈","🎪","🚂","🚃","🚄","🚅","🚆","🚇","🚈","🚉","🚊","🚝","🚞","🚋","🚌","🚍","🚎","🚐","🚑","🚒","🚓","🚔","🚕","🚖","🚗","🚘","🚙","🛻","🚚","🚛","🚜","🏎️","🏍️","🛵","🦽","🦼","🛺","🚲","🛴","🛹","🛼","🚏","🛣️","🛤️","🛢️","⛽","🛞","🚨","🚥","🚦","🛑","🚧","⚓","🛟","⛵","🛶","🚤","🛳️","⛴️","🛥️","🚢","✈️","🛩️","🛫","🛬","🪂","💺","🚁","🚟","🚠","🚡","🛰️","🚀","🛸","🛎️","🧳"],"Время и погода":["⌛","⏳","⌚","⏰","⏱️","⏲️","🕰️","🕛","🕧","🕐","🕜","🕑","🕝","🕒","🕞","🕓","🕟","🕔","🕠","🕕","🕡","🕖","🕢","🕗","🕣","🕘","🕤","🕙","🕥","🕚","🕦","🌑","🌒","🌓","🌔","🌕","🌖","🌗","🌘","🌙","🌚","🌛","🌜","🌡️","☀️","🌝","🌞","🪐","⭐","🌟","🌠","🌌","☁️","⛅","⛈️","🌤️","🌥️","🌦️","🌧️","🌨️","🌩️","🌪️","🌫️","🌬️","🌀","🌈","🌂","☂️","☔","⛱️","⚡","❄️","☃️","⛄","☄️","🔥","💧","🌊"],"Праздники и спорт":["🎃","🎄","🎆","🎇","🧨","✨","🎈","🎉","🎊","🎋","🎍","🎎","🎏","🎐","🎑","🧧","🎀","🎁","🎗️","🎟️","🎫","🎖️","🏆","🏅","🥇","🥈","🥉","⚽","⚾","🥎","🏀","🏐","🏈","🏉","🎾","🥏","🎳","🏏","🏑","🏒","🥍","🏓","🏸","🥊","🥋","🥅","⛳","⛸️","🎣","🤿","🎽","🎿","🛷","🥌","🎯","🪀","🪁","🔫","🎱","🔮","🪄","🎮","🕹️","🎰","🎲","🧩","🧸","🪅","🪩","🪆","♠️","♥️","♦️","♣️","♟️","🃏","🀄","🎴","🎭","🖼️","🎨","🧵","🪡","🧶","🪢"],"Предметы":["👓","🕶️","🥽","🥼","🦺","👔","👕","👖","🧣","🧤","🧥","🧦","👗","👘","🥻","🩱","🩲","🩳","👙","👚","🪭","👛","👜","👝","🛍️","🎒","🩴","👞","👟","🥾","🥿","👠","👡","🩰","👢","🪮","👑","👒","🎩","🎓","🧢","🪖","⛑️","📿","💄","💍","💎","🔇","🔈","🔉","🔊","📢","📣","📯","🔔","🔕","🎼","🎵","🎶","🎙️","🎚️","🎛️","🎤","🎧","📻","🎷","🪗","🎸","🎹","🎺","🎻","🪕","🥁","🪘","🪇","🪈","📱","📲","☎️","📞","📟","📠","🔋","🪫","🔌","💻","🖥️","🖨️","⌨️","🖱️","🖲️","💽","💾","💿","📀","🧮","🎥","🎞️","📽️","🎬","📺","📷","📸","📹","📼","🔍","🔎","🕯️","💡","🔦","🏮","🪔","📔","📕","📖","📗","📘","📙","📚","📓","📒","📃","📜","📄","📰","🗞️","📑","🔖","🏷️","💰","🪙","💴","💵","💶","💷","💸","💳","🧾","💹","✉️","📧","📨","📩","📤","📥","📦","📫","📪","📬","📭","📮","🗳️","✏️","✒️","🖋️","🖊️","🖌️","🖍️","📝","💼","📁","📂","🗂️","📅","📆","🗒️","🗓️","📇","📈","📉","📊","📋","📌","📍","📎","🖇️","📏","📐","✂️","🗃️","🗄️","🗑️","🔒","🔓","🔏","🔐","🔑","🗝️","🔨","🪓","⛏️","⚒️","🛠️","🗡️","⚔️","💣","🪃","🏹","🛡️","🪚","🔧","🪛","🔩","⚙️","🗜️","⚖️","🦯","🔗","⛓️‍💥","⛓️","🪝","🧰","🧲","🪜","⚗️","🧪","🧫","🧬","🔬","🔭","📡","💉","🩸","💊","🩹","🩼","🩺","🩻","🚪","🛗","🪞","🪟","🛏️","🛋️","🪑","🚽","🪠","🚿","🛁","🪤","🪒","🧴","🧷","🧹","🧺","🧻","🪣","🧼","🫧","🪥","🧽","🧯","🛒","🚬","⚰️","🪦","⚱️","🧿","🪬","🗿","🪧","🪪"],"Знаки":["🏧","🚮","🚰","♿","🚹","🚺","🚻","🚼","🚾","🛂","🛃","🛄","🛅","⚠️","🚸","⛔","🚫","🚳","🚭","🚯","🚱","🚷","📵","🔞","☢️","☣️","⬆️","↗️","➡️","↘️","⬇️","↙️","⬅️","↖️","↕️","↔️","↩️","↪️","⤴️","⤵️","🔃","🔄","🔙","🔚","🔛","🔜","🔝","🛐","⚛️","🕉️","✡️","☸️","☯️","✝️","☦️","☪️","☮️","🕎","🔯","🪯","♈","♉","♊","♋","♌","♍","♎","♏","♐","♑","♒","♓","⛎","🔀","🔁","🔂","▶️","⏩","⏭️","⏯️","◀️","⏪","⏮️","🔼","⏫","🔽","⏬","⏸️","⏹️","⏺️","⏏️","🎦","🔅","🔆","📶","🛜","📳","📴","♀️","♂️","⚧️","✖️","➕","➖","➗","🟰","♾️","‼️","⁉️","❓","❔","❕","❗","〰️","💱","💲","⚕️","♻️","⚜️","🔱","📛","🔰","⭕","✅","☑️","✔️","❌","❎","➰","➿","〽️","✳️","✴️","❇️","©️","®️","™️","#️⃣","*️⃣","0️⃣","1️⃣","2️⃣","3️⃣","4️⃣","5️⃣","6️⃣","7️⃣","8️⃣","9️⃣","🔟","🔠","🔡","🔢","🔣","🔤","🅰️","🆎","🅱️","🆑","🆒","🆓","ℹ️","🆔","Ⓜ️","🆕","🆖","🅾️","🆗","🅿️","🆘","🆙","🆚","🈁","🈂️","🈷️","🈶","🈯","🉐","🈹","🈚","🈲","🉑","🈸","🈴","🈳","㊗️","㊙️","🈺","🈵","🔴","🟠","🟡","🟢","🔵","🟣","🟤","⚫","⚪","🟥","🟧","🟨","🟩","🟦","🟪","🟫","⬛","⬜","◼️","◻️","◾","◽","▪️","▫️","🔶","🔷","🔸","🔹","🔺","🔻","💠","🔘","🔳","🔲","🏁","🚩","🎌","🏴","🏳️","🏳️‍🌈","🏳️‍⚧️","🏴‍☠️"],"Флаги":["🇷🇺","🇦🇨","🇦🇩","🇦🇪","🇦🇫","🇦🇬","🇦🇮","🇦🇱","🇦🇲","🇦🇴","🇦🇶","🇦🇷","🇦🇸","🇦🇹","🇦🇺","🇦🇼","🇦🇽","🇦🇿","🇧🇦","🇧🇧","🇧🇩","🇧🇪","🇧🇫","🇧🇬","🇧🇭","🇧🇮","🇧🇯","🇧🇱","🇧🇲","🇧🇳","🇧🇴","🇧🇶","🇧🇷","🇧🇸","🇧🇹","🇧🇻","🇧🇼","🇧🇾","🇧🇿","🇨🇦","🇨🇨","🇨🇩","🇨🇫","🇨🇬","🇨🇭","🇨🇮","🇨🇰","🇨🇱","🇨🇲","🇨🇳","🇨🇴","🇨🇵","🇨🇷","🇨🇺","🇨🇻","🇨🇼","🇨🇽","🇨🇾","🇨🇿","🇩🇪","🇩🇬","🇩🇯","🇩🇰","🇩🇲","🇩🇴","🇩🇿","🇪🇦","🇪🇨","🇪🇪","🇪🇬","🇪🇭","🇪🇷","🇪🇸","🇪🇹","🇪🇺","🇫🇮","🇫🇯","🇫🇰","🇫🇲","🇫🇴","🇫🇷","🇬🇦","🇬🇧","🇬🇩","🇬🇪","🇬🇫","🇬🇬","🇬🇭","🇬🇮","🇬🇱","🇬🇲","🇬🇳","🇬🇵","🇬🇶","🇬🇷","🇬🇸","🇬🇹","🇬🇺","🇬🇼","🇬🇾","🇭🇰","🇭🇲","🇭🇳","🇭🇷","🇭🇹","🇭🇺","🇮🇨","🇮🇩","🇮🇪","🇮🇱","🇮🇲","🇮🇳","🇮🇴","🇮🇶","🇮🇷","🇮🇸","🇮🇹","🇯🇪","🇯🇲","🇯🇴","🇯🇵","🇰🇪","🇰🇬","🇰🇭","🇰🇮","🇰🇲","🇰🇳","🇰🇵","🇰🇷","🇰🇼","🇰🇾","🇰🇿","🇱🇦","🇱🇧","🇱🇨","🇱🇮","🇱🇰","🇱🇷","🇱🇸","🇱🇹","🇱🇺","🇱🇻","🇱🇾","🇲🇦","🇲🇨","🇲🇩","🇲🇪","🇲🇫","🇲🇬","🇲🇭","🇲🇰","🇲🇱","🇲🇲","🇲🇳","🇲🇴","🇲🇵","🇲🇶","🇲🇷","🇲🇸","🇲🇹","🇲🇺","🇲🇻","🇲🇼","🇲🇽","🇲🇾","🇲🇿","🇳🇦","🇳🇨","🇳🇪","🇳🇫","🇳🇬","🇳🇮","🇳🇱","🇳🇴","🇳🇵","🇳🇷","🇳🇺","🇳🇿","🇴🇲","🇵🇦","🇵🇪","🇵🇫","🇵🇬","🇵🇭","🇵🇰","🇵🇱","🇵🇲","🇵🇳","🇵🇷","🇵🇸","🇵🇹","🇵🇼","🇵🇾","🇶🇦","🇷🇪","🇷🇴","🇷🇸","🇷🇼","🇸🇦","🇸🇧","🇸🇨","🇸🇩","🇸🇪","🇸🇬","🇸🇭","🇸🇮","🇸🇯","🇸🇰","🇸🇱","🇸🇲","🇸🇳","🇸🇴","🇸🇷","🇸🇸","🇸🇹","🇸🇻","🇸🇽","🇸🇾","🇸🇿","🇹🇦","🇹🇨","🇹🇩","🇹🇫","🇹🇬","🇹🇭","🇹🇯","🇹🇰","🇹🇱","🇹🇲","🇹🇳","🇹🇴","🇹🇷","🇹🇹","🇹🇻","🇹🇼","🇹🇿","🇺🇦","🇺🇬","🇺🇲","🇺🇳","🇺🇸","🇺🇾","🇺🇿","🇻🇦","🇻🇨","🇻🇪","🇻🇬","🇻🇮","🇻🇳","🇻🇺","🇼🇫","🇼🇸","🇽🇰","🇾🇪","🇾🇹","🇿🇦","🇿🇲","🇿🇼","🏴󠁧󠁢󠁥󠁮󠁧󠁿","🏴󠁧󠁢󠁳󠁣󠁴󠁿","🏴󠁧󠁢󠁷󠁬󠁳󠁿"]};
+
+/* ---------- раскладки ---------- */
+const LAYOUT={
+ ru:['йцукенгшщзх','фывапролджэ','ячсмитьбю'],
+ en:['qwertyuiop','asdfghjkl','zxcvbnm'],
+ s1:['+×÷=/_<>[]','!@#$%^&*()','-\'":;,?'],
+ s2:['`~\\|{}€£¥₽','°•○●□■♤♡◇♧','☆▪¤《》¡¿'],
+};
+const svg=d=>`<svg viewBox="0 0 24 24">${d}</svg>`;
+const ICON={
+ emoji:svg('<circle cx="12" cy="12" r="9"/><path d="M8 14.5c1 1.5 2.4 2.2 4 2.2s3-.7 4-2.2M9 9.3v.4M15 9.3v.4"/>'),
+ paste:svg('<rect x="5" y="4.5" width="14" height="16.5" rx="2.5"/><path d="M9 3h6v4H9z"/>'),
+ sym:svg('<path d="M12 3.5l2.6 5.400 5.900.8-4.3 4.100 1.100 5.800L12 16.8l-5.300 2.800 1.100-5.800-4.300-4.100 5.900-.8z"/>'),
+ theme:svg('<path d="M12 3a9 9 0 100 18c1.5 0 2-1 1.500-2.200-.6-1.500.2-2.800 1.800-2.800H18c1.8 0 3-1.200 3-3.200C21 7.200 17 3 12 3z"/><path d="M7.500 11v.1M10 7.500v.1M14.500 7.500v.1"/>'),
+ gear:svg('<circle cx="12" cy="12" r="3"/><path d="M10.3 3h3.4l.5 2.5 1.6.9 2.4-.8 1.7 3-1.9 1.700v1.800l1.9 1.700-1.700 3-2.400-.8-1.600.9-.5 2.500h-3.400l-.5-2.500-1.600-.9-2.400.8-1.700-3 1.900-1.700v-1.800L4.100 8.600l1.700-3 2.400.8 1.600-.9z"/>'),
+ tr:svg('<path d="M4 5h9M8.500 3v2M6 5c.5 3 2.500 5.500 6 7M12 5c-.5 3-3 6-8 8M12.500 20l4-9 4 9M14 17h5"/>'),
+ search:svg('<circle cx="11" cy="11" r="6.500"/><path d="M16 16l5 5"/>'),
+ key:svg('<circle cx="8" cy="15" r="4"/><path d="M11 12l8-8M16 7l2 2M14 9l2 2"/>'),
+ mic:svg('<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0014 0M12 18v3"/>'),
+ more:svg('<path d="M5 12h.1M12 12h.1M19 12h.1" stroke-width="3"/>'),
+ shift:svg('<path d="M12 3.500L4 12h4.500v7.500h7V12H20z"/>'),
+ back:svg('<path d="M8.500 5.500H20a1.500 1.500 0 011.500 1.500v10a1.500 1.500 0 01-1.500 1.500H8.500L2.500 12zM11.500 9l6 6M17.500 9l-6 6"/>'),
+ enter:svg('<path d="M19 5v6a3 3 0 01-3 3H5M9 10l-4 4 4 4"/>'),
+ globe:svg('<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c-6 5-6 13 0 18M12 3c6 5 6 13 0 18"/>'),
+};
+
+let lang='ru', page='abc', font=0, shift=0, lastShift=0;
+const cache={}, scroll={};
+
+function store(k,v){try{if(v===undefined)return localStorage.getItem(k);localStorage.setItem(k,v)}catch(e){return null}}
+if(store('theme')==='light')document.documentElement.classList.add('light');
+
+const DEF={fps:0,passoffer:1,translate:0,sticker:1,fx:1,pop:1,vib:1,glass:1,holdsym:0,overlay:0,numrow:1,autocaps:1,dblspace:1,click:1,hints:1,spacelabel:1,khl:1,clipon:1,suggest:0,mutesilent:0,bold:0,contrast:0};
+const DEFN={height:100,holdms:380,glowpow:100,khlpow:55,fade:600,clickvol:60,passlock:0,sndset:0,fsize:100,gap:100};
+const opt={};for(const k in DEF){const v=store(k);opt[k]=v===null?!!DEF[k]:v==='1'}
+for(const k in DEFN)opt[k]=+store(k)||DEFN[k];
+const PALETTE=['#00f566','#0a0af5','#5320a0','#1f9a55','#00b4d8','#e0218a','#ff8c1a','#ff3b30','#ffd60a','#64d2ff','#bf5af2','#ff375f','#ffffff','#8e8e93','#a2845e'];
+const ACCENTS=['#5b8cf5','#0a84ff','#30d158','#ff9f0a','#ff375f','#bf5af2','#64d2ff','#ffd60a'];
+const COLORS_DEF=['#00f566','#0a0af5','#5320a0','#1f9a55','#00b4d8','#e0218a','#ff8c1a'];
+function load(k,def){try{const v=JSON.parse(store(k));return v&&(typeof def!=='object'||typeof v==='object')?v:def}catch(e){return def}}
+opt.colors=load('colors',COLORS_DEF);if(!Array.isArray(opt.colors)||!opt.colors.length)opt.colors=COLORS_DEF.slice();
+opt.kcolors=load('kcolors',['#ffffff']);if(!Array.isArray(opt.kcolors)||!opt.kcolors.length)opt.kcolors=['#ffffff'];
+opt.accent=store('accent')||'';
+const root=document.documentElement;
+const applyGlass=()=>root.classList.toggle('glass',opt.glass);
+const applyAccent=()=>opt.accent?root.style.setProperty('--ac',opt.accent):root.style.removeProperty('--ac');
+const applySizes=()=>{root.style.setProperty('--fs',opt.fsize/100);root.style.setProperty('--gp',opt.gap/100);root.classList.toggle('bold',opt.bold);root.classList.toggle('hc',opt.contrast)};
+const applyHeight=()=>{root.style.setProperty('--kh',opt.height/100);if(native&&native.setHeight)native.setHeight(opt.height)};
+applyGlass();applyAccent();applyHeight();applySizes();setTimeout(()=>applyFps(),0);
+if(native&&native.setOverlay)native.setOverlay(opt.overlay);
+if(native&&native.setPassOffer)native.setPassOffer(opt.passoffer);
+if(native&&native.setPassLock)native.setPassLock(opt.passlock);
+if(native&&native.setClipOn)native.setClipOn(opt.clipon);
+if(native&&native.setSoundMute)native.setSoundMute(opt.mutesilent);
+if(native&&native.setSoundSet)native.setSoundSet(opt.sndset);
+
+// символы по зажатию: для каждой клавиши можно выбрать свой
+const YO={'е':'ё','ь':'ъ'};
+const HOLD_DEF=(()=>{const m={};
+  const put=(row,a)=>[...row].forEach((c,i)=>{if(a[i])m[c]=a[i]});
+  put('йцукенгшщзх',['+','×','÷','=','ё','/','_','<','>','[',']']);
+  put('фывапролджэ',['!','@','#','$','%','^','&','*','(',')','«']);
+  put('ячсмитьбю',['-','´','…',':',';',',','ъ','?','`']);
+  put('qwertyuiop',[...'+×÷=/_<>[]']);
+  put('asdfghjkl',[...'!@#$%^&*(']);
+  put('zxcvbnm',['-','´','…',':',';',',','?']);
+  return m})();
+let holds=load('holds',{});
+// панель по зажатию точки: первая ячейка открывает настройки
+const DOT_DEF=['✎','§','^','%','$','#','…','@',"'",'!','?',','];
+let dotp=load('dotpanel',DOT_DEF);
+if(!Array.isArray(dotp)||dotp.length!==12)dotp=DOT_DEF.slice();
+dotp[0]='✎';
+const holdOf=c=>holds[c]!==undefined?holds[c]:HOLD_DEF[c]||'';
+// ё и ъ работают всегда, остальные символы только при включённой настройке
+function getHold(c){const h=holdOf(c);return h&&((YO[c]===h)||opt.holdsym)?h:null}
+
+let colorIndex=0, kIndex=0;
+function buzz(){
+  if(!opt.vib)return;
+  if(native){native.haptic&&native.haptic()}else if(navigator.vibrate)navigator.vibrate(10);
+}
+// звук нажатия: короткий «тик» как у Samsung, свой для пробела, удаления и ввода (kind 0..3)
+let audio=null, tickBuf={};
+// наборы звуков собираются из затухающих синусоид и щелчка; те же формулы в Android-части
+const SND=[
+ {n:'Мягкий',len:.09,p:[[190,50,.75,0],[540,85,.35,0]],nz:[700,.12]},
+ {n:'Капля',len:.12,p:[[1100,38,.55,14],[1650,48,.25,14]],nz:[900,.05]},
+ {n:'Дерево',len:.08,p:[[760,115,.6,0],[1750,150,.3,0]],nz:[420,.15]},
+ {n:'Механика',len:.07,p:[[3100,230,.25,0],[150,60,.55,0]],nz:[260,.5]},
+ {n:'Стекло',len:.16,p:[[2650,30,.4,0],[3950,36,.2,0]],nz:[800,.06]},
+];
+const KIND_F=[1,.75,1.25,.6],KIND_D=[1,1,1,.8],KIND_A=[1,1.05,.95,1.1];
+function mkTick(ac,kind,set){
+  const d=SND[set],sr=ac.sampleRate,n=Math.floor(sr*d.len),buf=ac.createBuffer(1,n,sr),o=buf.getChannelData(0);let seed=12345;
+  for(let i=0;i<n;i++){const t=i/sr;seed=(Math.imul(seed,1664525)+1013904223)>>>0;const nz=seed/4294967296*2-1;let v=0;
+    for(const [f,dec,a,drop] of d.p){const ff=f*KIND_F[kind],ph=drop?2*Math.PI*ff*(1-Math.exp(-drop*t))/drop:2*Math.PI*ff*t;v+=Math.exp(-t*dec*KIND_D[kind])*Math.sin(ph)*a}
+    v+=Math.exp(-t*d.nz[0])*nz*d.nz[1];o[i]=Math.max(-1,Math.min(1,v*.9*KIND_A[kind]))}
+  return buf;
+}
+function tick(kind=0){
+  if(!opt.click)return;
+  if(native){native.click&&native.click(kind,opt.clickvol);return}
+  try{audio=audio||new AudioContext();if(audio.state==='suspended')audio.resume();
+    const src=audio.createBufferSource(),g=audio.createGain();src.buffer=tickBuf[opt.sndset+'_'+kind]||(tickBuf[opt.sndset+'_'+kind]=mkTick(audio,kind,opt.sndset));
+    g.gain.value=opt.clickvol/100;src.connect(g).connect(audio.destination);src.start()}catch(e){}
+}
+// ---- подсветка: свечение под клавишей и плавная подсветка самой клавиши ----
+let kbR=null;const kbRect=()=>kbR||(kbR=$('kb').getBoundingClientRect());
+addEventListener('resize',()=>{kbR=null});
+const glowPool=[];let glowD=0;
+function glowGet(){
+  let g=glowPool.find(x=>!x._busy);
+  if(!g){
+    if(glowPool.length>=14){g=glowPool[0];g._tok++}
+    else{g=el('i',null,'glow');g._tok=0;$('kb').appendChild(g);glowPool.push(g)}
+  }
+  g._busy=true;return g;
+}
+const hlColor=()=>{const c=opt.kcolors[kIndex++%opt.kcolors.length];return root.classList.contains('light')&&c.toLowerCase()==='#ffffff'?'#000000':c};
+function light(b){
+  const st={t:performance.now(),b,g:null,r:b.getBoundingClientRect()};
+  if(opt.khl){b.style.setProperty('--hl',hlColor());b.style.setProperty('--hlp',opt.khlpow/100);b.style.setProperty('--fade',opt.fade+'ms')}
+  if(opt.fx){
+    const g=glowGet(),k=kbRect(),r=st.r,c=opt.colors[colorIndex++%opt.colors.length],pw=opt.glowpow/100;
+    if(!glowD)glowD=g.offsetWidth||135;
+    const sx=Math.max(1,r.width*1.3/(glowD*.68)),x=r.left-k.left+r.width/2,y=r.top-k.top+r.height/2;
+    st.g=g;st.tok=g._tok;st.x=x;st.y=y;st.sx=sx;
+    g.style.transition='none';g.style.setProperty('--gc',c);
+    g.style.transform=`translate3d(${x}px,${y}px,0) scale(${sx*.85},.85)`;g.style.opacity=.95*pw;
+  }
+  b.classList.add('hit');
+  return st;
+}
+function lift(st){
+  setTimeout(()=>{
+    st.b.classList.remove('hit');
+    const g=st.g;if(!g||g._tok!==st.tok)return;
+    g.style.transition=`opacity ${opt.fade}ms cubic-bezier(.2,.6,.3,1),transform ${opt.fade}ms ease-out`;
+    g.style.opacity=0;g.style.transform=`translate3d(${st.x}px,${st.y}px,0) scale(${st.sx*1.15},1.15)`;
+    setTimeout(()=>{if(g._tok===st.tok){g._busy=false;g.style.transition='none';g.style.transform='translate3d(-9999px,0,0)'}},opt.fade+80);
+  },Math.max(0,70-(performance.now()-st.t)));
+}
+let popW=0,popH=0;
+function popup(b,r){
+  const p=el('div',b.firstChild.textContent,'pop');
+  document.body.appendChild(p);
+  if(!popW){popW=p.offsetWidth;popH=p.offsetHeight}
+  p.style.left=Math.max(2,Math.min(innerWidth-popW-2,r.left+r.width/2-popW/2))+'px';
+  p.style.top=Math.max(2,r.top-popH-4)+'px';
+  return p;
+}
+
+let typing=false, curWord='', wordCap=false, sugList=[], esearch=false, eq='';
+function commit(t){
+  if(esearch){eqAdd(t);return}
+  commitField(t);
+}
+function commitField(t){
+  if(!typing)sugClear();
+  if(native){native.commit(t);return}
+  const o=$('out');o.setRangeText(t,o.selectionStart,o.selectionEnd,'end');o.blur();o.focus();demoCaps();
+}
+function replaceLast(prev,next){
+  if(native){native.replace(prev.length,next);return}
+  const o=$('out'),a=o.selectionStart;
+  o.setRangeText(next,Math.max(0,a-prev.length),a,'end');o.focus();demoCaps();
+}
+function backspace(){
+  if(esearch){eq=eq.slice(0,-1);drawEs();return}
+  lastSpace=0;curWord=curWord.slice(0,-1);suggest();
+  if(native){native.backspace();return}
+  const o=$('out');let a=o.selectionStart,b=o.selectionEnd;
+  if(a===b&&a){const seg=window.Intl&&Intl.Segmenter?[...new Intl.Segmenter().segment(o.value.slice(0,a))].pop().segment:[...o.value.slice(0,a)].pop();a-=seg.length}
+  o.setRangeText('',a,b,'end');o.focus();demoCaps();
+}
+function enter(){if(esearch){exitEsearch(false);return}learn(curWord);sugClear();native?native.enter():commit('\n')}
+function paste(){
+  if(native){native.paste();return}
+  const fail=()=>{$('out').placeholder='Браузер не разрешает вставку из буфера'};
+  navigator.clipboard?navigator.clipboard.readText().then(commit,fail):fail();
+}
+// заглавная в начале предложения
+function setCaps(on){
+  if(!opt.autocaps||shift===2||page!=='abc')return;
+  shift=on?1:0;applyShift();
+}
+function demoCaps(){const o=$('out');setCaps(/(^|[.!?…]\s+|\n)$/.test(o.value.slice(0,o.selectionStart)))}
+
+
+/* ---------- поиск эмодзи ---------- */
+const EKW={"😀":"grinning ухмылка улыбка оскал face лицо смайл смайлик рожица смайлы","😃":"grinning ухмылка улыбка оскал face лицо смайл смайлик рожица big eyes глаза smiley смайлы","😄":"grinning ухмылка улыбка оскал face лицо смайл смайлик рожица smiling улыбается улыбающийся eyes глаза smile смайлы","😁":"beaming улыбка сияет face лицо смайл смайлик рожица smiling улыбается улыбающийся eyes глаза grin ухмылка смайлы","😆":"grinning ухмылка улыбка оскал squinting прищур face лицо смайл смайлик рожица laughing смех смеется хохот satisfied довольный смайлы","😅":"grinning ухмылка улыбка оскал face лицо смайл смайлик рожица sweat пот smile смайлы","🤣":"rofl ржу смех хохот rolling катится floor пол laughing смеется смайлы","😂":"смех ржака face лицо смайл смайлик рожица tears слезы слеза joy радость смайлы","🙂":"slightly слегка smiling улыбка улыбается улыбающийся face лицо смайл смайлик рожица смайлы","🙃":"upside перевернутый down вниз face лицо смайл смайлик рожица смайлы","🫠":"melting тает face лицо смайл смайлик рожица смайлы","😉":"wink подмигивает подмигивание winking face лицо смайл смайлик рожица смайлы","😊":"blush румянец смущение краснеет smiling улыбка улыбается улыбающийся face лицо смайл смайлик рожица eyes глаза смайлы","😇":"innocent невинный ангел smiling улыбка улыбается улыбающийся face лицо смайл смайлик рожица halo нимб смайлы","🥰":"smiling улыбка улыбается улыбающийся face лицо смайл смайлик рожица hearts сердца сердечки любовь three три смайлы","😍":"heart сердце сердечко любовь сердца eyes глаза влюбился smiling улыбка улыбается улыбающийся face лицо смайл смайлик рожица смайлы","🤩":"star звезда звезды struck смайлы","😘":"face лицо смайл смайлик рожица blowing дует kiss поцелуй целую чмок kissing целует heart сердце сердечко любовь сердца смайлы","😗":"kissing поцелуй целует face лицо смайл смайлик рожица смайлы","☺️":"smiling улыбка улыбается улыбающийся face лицо смайл смайлик рожица смайлы","😚":"kissing поцелуй целует face лицо смайл смайлик рожица closed закрытый eyes глаза смайлы","😙":"kissing поцелуй целует face лицо смайл смайлик рожица smiling улыбка улыбается улыбающийся eyes глаза смайлы","🥲":"smiling улыбка улыбается улыбающийся face лицо смайл смайлик рожица tear слеза слезы смайлы","😋":"face лицо смайл смайлик рожица savoring вкусно food еда еду еды yum смайлы","😛":"face лицо смайл смайлик рожица tongue язык дразнится stuck застрял out вне смайлы","😜":"stuck застрял out вне tongue язык дразнится winking подмигивает подмигивание eye глаз face лицо смайл смайлик рожица смайлы","🤪":"zany дурачится face лицо смайл смайлик рожица смайлы","😝":"squinting прищур face лицо смайл смайлик рожица tongue язык дразнится stuck застрял out вне closed закрытый eyes глаза смайлы","🤑":"money деньги mouth рот face лицо смайл смайлик рожица смайлы","🤗":"hugs объятия обнимашки smiling улыбка улыбается улыбающийся face лицо смайл смайлик рожица open открытый hands руки ладони смайлы","🤭":"face лицо смайл смайлик рожица hand рука ладонь over над mouth рот смайлы","🫢":"face лицо смайл смайлик рожица open открытый eyes глаза hand рука ладонь over над mouth рот смайлы","🫣":"face лицо смайл смайлик рожица peeking подглядывает eye глаз смайлы","🤫":"shushing тише тсс молчание face лицо смайл смайлик рожица смайлы","🤔":"thinking думает размышляет раздумье face лицо смайл смайлик рожица смайлы","🫡":"saluting салют face лицо смайл смайлик рожица смайлы","🤐":"zipper молчание молния mouth рот face лицо смайл смайлик рожица смайлы","🤨":"face лицо смайл смайлик рожица raised поднятая eyebrow бровь смайлы","😐":"neutral нейтральный face лицо смайл смайлик рожица смайлы","😑":"expressionless безразличный face лицо смайл смайлик рожица смайлы","😶":"face лицо смайл смайлик рожица without без mouth рот no нет запрещено смайлы","🫥":"dotted точечная line линия face лицо смайл смайлик рожица смайлы","😶‍🌫️":"face лицо смайл смайлик рожица clouds облака смайлы","😏":"smirk ухмылка хитрая smirking face лицо смайл смайлик рожица смайлы","😒":"unamused недовольный face лицо смайл смайлик рожица смайлы","🙄":"face лицо смайл смайлик рожица rolling катится eyes глаза roll рулон смайлы","😬":"grimacing гримаса face лицо смайл смайлик рожица смайлы","😮‍💨":"face лицо смайл смайлик рожица exhaling выдыхает смайлы","🤥":"lying ложь врет лжец face лицо смайл смайлик рожица смайлы","🫨":"shaking face лицо дрожит трясется вибрирует смайлы","😌":"relieved облегчение face лицо смайл смайлик рожица смайлы","😔":"pensive задумчивый грустный face лицо смайл смайлик рожица смайлы","😪":"sleepy сонный спать face лицо смайл смайлик рожица смайлы","🤤":"drooling слюни face лицо смайл смайлик рожица смайлы","😴":"sleeping спит сон спать face лицо смайл смайлик рожица смайлы","😷":"face лицо смайл смайлик рожица medical медицинский врач mask маска смайлы","🤒":"face лицо смайл смайлик рожица thermometer градусник температура термометр смайлы","🤕":"face лицо смайл смайлик рожица head голова bandage бинт повязка пластырь смайлы","🤢":"nauseated тошнит face лицо смайл смайлик рожица смайлы","🤮":"face лицо смайл смайлик рожица vomiting рвота тошнит смайлы","🤧":"sneezing чихает апчхи face лицо смайл смайлик рожица смайлы","🥵":"hot жарко горячий face лицо смайл смайлик рожица смайлы","🥶":"cold холодно холодный замерз мороз face лицо смайл смайлик рожица смайлы","🥴":"woozy дурно пьяный face лицо смайл смайлик рожица смайлы","😵":"dizzy головокружение face лицо смайл смайлик рожица crossed скрещенные out вне eyes глаза смайлы","😵‍💫":"face лицо смайл смайлик рожица spiral спираль eyes глаза смайлы","🤯":"exploding взрыв мозга head голова смайлы","🤠":"cowboy ковбой hat шляпа face лицо смайл смайлик рожица смайлы","🥳":"partying вечеринка праздник face лицо смайл смайлик рожица смайлы","🥸":"disguised маскировка face лицо смайл смайлик рожица смайлы","😎":"smiling улыбка улыбается улыбающийся face лицо смайл смайлик рожица sunglasses солнечные очки крутой смайлы","🤓":"nerd ботаник face лицо смайл смайлик рожица смайлы","🧐":"face лицо смайл смайлик рожица monocle монокль смайлы","😕":"confused растерян непонимание face лицо смайл смайлик рожица смайлы","🫤":"face лицо смайл смайлик рожица diagonal диагональ mouth рот смайлы","😟":"worried беспокойство тревога face лицо смайл смайлик рожица смайлы","🙁":"slightly слегка frowning хмурится недовольный хмурый face лицо смайл смайлик рожица смайлы","☹️":"frowning хмурится недовольный хмурый face лицо смайл смайлик рожица смайлы","😮":"face лицо смайл смайлик рожица open открытый mouth рот смайлы","😯":"hushed ошеломлен face лицо смайл смайлик рожица смайлы","😲":"astonished удивлен потрясен face лицо смайл смайлик рожица смайлы","😳":"flushed смущен покраснел face лицо смайл смайлик рожица смайлы","🥺":"pleading умоляет просит face лицо смайл смайлик рожица смайлы","🥹":"face лицо смайл смайлик рожица holding держит back назад tears слезы слеза смайлы","😦":"frowning хмурится недовольный хмурый face лицо смайл смайлик рожица open открытый mouth рот смайлы","😧":"anguished страдание face лицо смайл смайлик рожица смайлы","😨":"fearful страх испуг face лицо смайл смайлик рожица смайлы","😰":"anxious тревога волнение face лицо смайл смайлик рожица sweat пот cold холодно холодный замерз мороз смайлы","😥":"disappointed разочарование relieved облегчение sad грусть грустный печаль but face лицо смайл смайлик рожица смайлы","😢":"cry плач плакать слезы плачу crying плачет грусть face лицо смайл смайлик рожица смайлы","😭":"плачу рыдаю loudly громко crying плач плачет слезы грусть face лицо смайл смайлик рожица sob рыдает смайлы","😱":"face лицо смайл смайлик рожица screaming крик ужас fear страх scream смайлы","😖":"confounded озадачен face лицо смайл смайлик рожица смайлы","😣":"persevere persevering face лицо смайл смайлик рожица смайлы","😞":"disappointed разочарование face лицо смайл смайлик рожица смайлы","😓":"downcast печальный face лицо смайл смайлик рожица sweat пот смайлы","😩":"weary усталый face лицо смайл смайлик рожица смайлы","😫":"tired усталый устал face лицо смайл смайлик рожица смайлы","🥱":"yawning зевает face лицо смайл смайлик рожица смайлы","😤":"face лицо смайл смайлик рожица steam пар nose нос triumph торжество смайлы","😡":"pout pouting дуется обида face лицо смайл смайлик рожица rage ярость гнев смайлы","😠":"angry злой злость гнев face лицо смайл смайлик рожица смайлы","🤬":"cursing ругается мат face лицо смайл смайлик рожица symbols символы mouth рот смайлы","😈":"smiling улыбка улыбается улыбающийся face лицо смайл смайлик рожица horns рога imp бес чертик смайлы","👿":"angry злой злость гнев face лицо смайл смайлик рожица horns рога imp бес чертик смайлы","💀":"skull череп смайлы","☠️":"skull череп crossbones кости смайлы","💩":"hankey какашка pile куча poo poop shit смайлы","🤡":"clown клоун face лицо смайл смайлик рожица смайлы","👹":"japanese японский ogre огр смайлы","👺":"goblin гоблин japanese японский смайлы","👻":"ghost привидение призрак смайлы","👽":"alien инопланетянин пришелец смайлы","👾":"alien инопланетянин пришелец monster монстр space космос invader захватчик смайлы","🤖":"robot робот смайлы","😺":"grinning ухмылка улыбка оскал cat кот кошка котик кошки коты smiley смайлик смайлы","😸":"grinning ухмылка улыбка оскал cat кот кошка котик кошки коты smiling улыбается улыбающийся eyes глаза smile смайлы","😹":"cat кот кошка котик кошки коты tears слезы слеза joy радость смех смайлы","😻":"heart сердце сердечко любовь сердца eyes глаза cat кот кошка котик кошки коты smiling улыбка улыбается улыбающийся смайлы","😼":"cat кот кошка котик кошки коты wry кривая улыбка smile smirk ухмылка хитрая смайлы","😽":"kissing поцелуй целует cat кот кошка котик кошки коты смайлы","🙀":"scream крик ужас cat кот кошка котик кошки коты weary усталый смайлы","😿":"crying плач плачет слезы грусть cat кот кошка котик кошки коты face лицо смайл смайлик рожица смайлы","😾":"pouting дуется обида cat кот кошка котик кошки коты смайлы","🙈":"see вижу no нет запрещено evil злой monkey обезьяна смайлы","🙉":"hear слышу no нет запрещено evil злой monkey обезьяна смайлы","🙊":"speak говорю no нет запрещено evil злой monkey обезьяна смайлы","💋":"kiss поцелуй целую чмок mark знак сердца эмоции","💌":"love любовь влюблен люблю letter буква сердца эмоции","💘":"cupid купидон heart сердце сердечко любовь сердца arrow стрела стрелка эмоции","💝":"gift подарок heart сердце сердечко любовь сердца ribbon лента бант эмоции","💖":"sparkling искры блеск heart сердце сердечко любовь сердца эмоции","💗":"growing растет heart сердце сердечко любовь сердца heartpulse пульс эмоции","💓":"beating бьется heart сердце сердечко любовь сердца heartbeat сердцебиение эмоции","💞":"revolving вращающиеся hearts сердца сердечки любовь эмоции","💕":"two два hearts сердца сердечки любовь эмоции","💟":"heart сердце сердечко любовь сердца decoration украшение эмоции","❣️":"heart сердце сердечко любовь сердца exclamation восклицательный эмоции","💔":"broken разбитое сломан heart сердце сердечко любовь сердца эмоции","❤️‍🔥":"heart сердце сердечко любовь сердца fire огонь пожар эмоции","❤️‍🩹":"mending заживает heart сердце сердечко любовь сердца эмоции","❤️":"любовь red красный heart сердце сердечко сердца эмоции","🩷":"pink heart розовое сердце сердца эмоции","🧡":"orange оранжевый апельсин heart сердце сердечко любовь сердца эмоции","💛":"yellow желтый heart сердце сердечко любовь сердца эмоции","💚":"green зеленый heart сердце сердечко любовь сердца эмоции","💙":"blue синий голубой heart сердце сердечко любовь сердца эмоции","🩵":"light blue heart голубое сердце сердца эмоции","💜":"purple фиолетовый heart сердце сердечко любовь сердца эмоции","🤎":"brown коричневый heart сердце сердечко любовь сердца эмоции","🖤":"black черный heart сердце сердечко любовь сердца эмоции","🩶":"grey heart серое сердце сердца эмоции","🤍":"white белый heart сердце сердечко любовь сердца эмоции","💯":"hundred points 100 сто баллов отлично сердца эмоции","💢":"anger злость гнев symbol символ сердца эмоции","💥":"boom бум взрыв collision столкновение сердца эмоции","💫":"dizzy головокружение сердца эмоции","💦":"sweat пот droplets капли drops сердца эмоции","💨":"dash рывок бег dashing мчится away сердца эмоции","🕳️":"hole дыра сердца эмоции","💬":"speech речь диалог balloon шарик пузырь воздушный шар сердца эмоции","👁️‍🗨️":"eye глаз speech речь диалог bubble пузырь сердца эмоции","🗨️":"left влево левый speech речь диалог bubble пузырь сердца эмоции","🗯️":"right вправо правый anger злость гнев bubble пузырь сердца эмоции","💭":"thought мысль balloon шарик пузырь воздушный шар сердца эмоции","💤":"zzz сон спит сердца эмоции","👋":"wave помахать волна waving машет привет hand рука ладонь жесты тело","🤚":"raised поднятая back назад hand рука ладонь жесты тело","🖐️":"hand рука ладонь fingers пальцы splayed жесты тело","✋":"hand рука ладонь raised поднятая жесты тело","🖖":"vulcan вулкан приветствие salute салют жесты тело","🫱":"rightwards вправо hand рука ладонь жесты тело","🫲":"leftwards влево hand рука ладонь жесты тело","🫳":"palm ладонь пальма down вниз hand рука жесты тело","🫴":"palm ладонь пальма up вверх hand рука жесты тело","🫷":"leftwards pushing hand рука толкает влево стоп жесты тело","🫸":"rightwards pushing hand рука толкает вправо стоп жесты тело","👌":"ok окей хорошо hand рука ладонь жесты тело","🤌":"pinched щепоть fingers пальцы жесты тело","🤏":"pinching щепотка hand рука ладонь жесты тело","✌️":"victory победа hand рука ладонь жесты тело","🤞":"crossed скрещенные fingers пальцы жесты тело","🫰":"hand рука ладонь index указательный finger палец thumb большой crossed скрещенные жесты тело","🤟":"love любовь влюблен люблю you ты gesture жест жесты тело","🤘":"metal рок sign знак horns рога жесты тело","🤙":"call позвони звонок me я hand рука ладонь жесты тело","👈":"backhand рука index указательный pointing указывает left влево левый point точка жесты тело","👉":"backhand рука index указательный pointing указывает right вправо правый point точка жесты тело","👆":"backhand рука index указательный pointing указывает up вверх point точка 2 жесты тело","🖕":"fu средний палец middle finger жесты тело","👇":"backhand рука index указательный pointing указывает down вниз point точка жесты тело","☝️":"index указательный pointing указывает up вверх жесты тело","🫵":"index указательный pointing указывает viewer зритель жесты тело","👍":"1 лайк класс thumbs большой палец up вверх thumbsup жесты тело","👎":"1 дизлайк thumbs большой палец лайк down вниз thumbsdown жесты тело","✊":"fist кулак raised поднятая жесты тело","👊":"facepunch удар кулак fist oncoming встречный punch жесты тело","🤛":"fist кулак left влево левый facing лицом жесты тело","🤜":"fist кулак right вправо правый facing лицом жесты тело","👏":"clap аплодисменты хлопки clapping хлопает hands руки ладони жесты тело","🙌":"raised поднятая hands руки ладони raising поднимает жесты тело","🫶":"heart сердце сердечко любовь сердца hands руки ладони жесты тело","👐":"open открытый hands руки ладони жесты тело","🤲":"palms ладони up вверх together вместе жесты тело","🤝":"handshake рукопожатие жесты тело","🙏":"спасибо молитва пожалуйста folded сложенные hands руки ладони pray жесты тело","✍️":"writing пишет hand рука ладонь жесты тело","💅":"nail ногти маникюр polish лак care забота жесты тело","🤳":"selfie селфи жесты тело","💪":"flexed напряженный biceps бицепс сила мышцы muscle жесты тело","🦾":"mechanical механический arm рука жесты тело","🦿":"mechanical механический leg нога ножка жесты тело","🦵":"leg нога ножка жесты тело","🦶":"foot стопа нога жесты тело","👂":"ear ухо жесты тело","🦻":"ear ухо hearing aid жесты тело","👃":"nose нос жесты тело","🧠":"brain мозг жесты тело","🫀":"anatomical heart сердце сердечко любовь сердца жесты тело","🫁":"lungs легкие жесты тело","🦷":"tooth зуб жесты тело","🦴":"bone кость жесты тело","👀":"eyes глаза жесты тело","👁️":"eye глаз жесты тело","👅":"tongue язык дразнится жесты тело","👄":"lips губы mouth рот жесты тело","🫦":"biting кусает lip губа жесты тело","👶":"baby малыш ребенок младенец люди","🧒":"child ребенок люди","👦":"boy мальчик люди","👧":"girl девочка люди","🧑":"adult взрослый person человек люди","👱":"blond блондин haired волосы person человек hair люди","👨":"man мужчина люди","🧔":"bearded борода person человек beard люди","👩":"woman женщина люди","🧓":"older пожилой person человек adult взрослый люди","👴":"old старый man мужчина older пожилой люди","👵":"old старый woman женщина older пожилой люди","🙍":"frowning хмурится недовольный хмурый person человек люди","🙎":"person человек pouting дуется обида face лицо смайл смайлик рожица люди","🙅":"no нет запрещено good хорошо person человек gesturing жест люди","🙆":"ok окей хорошо person человек gesturing жест люди","💁":"information информация desk стол person человек tipping подсказка hand рука ладонь люди","🙋":"person человек raising поднимает hand рука ладонь люди","🧏":"deaf глухой person человек люди","🙇":"bow лук person человек bowing поклон люди","🤦":"facepalm рукалицо person человек facepalming люди","🤷":"person человек shrugging пожимает плечами shrug люди","🧑‍⚕️":"health worker рабочий работник люди","👨‍⚕️":"man мужчина health worker рабочий работник люди","👩‍⚕️":"woman женщина health worker рабочий работник люди","🧑‍🎓":"student студент ученик люди","👨‍🎓":"man мужчина student студент ученик люди","👩‍🎓":"woman женщина student студент ученик люди","🧑‍🏫":"teacher учитель люди","👨‍🏫":"man мужчина teacher учитель люди","👩‍🏫":"woman женщина teacher учитель люди","🧑‍⚖️":"judge судья люди","🧑‍🌾":"farmer фермер люди","🧑‍🍳":"cook повар люди","👨‍🍳":"man мужчина cook повар люди","👩‍🍳":"woman женщина cook повар люди","🧑‍🔧":"mechanic механик люди","🧑‍🏭":"factory завод worker рабочий работник люди","🧑‍💼":"office офис worker рабочий работник люди","🧑‍🔬":"scientist ученый люди","🧑‍💻":"technologist программист технолог люди","👨‍💻":"man мужчина technologist программист технолог люди","👩‍💻":"woman женщина technologist программист технолог люди","🧑‍🎤":"singer певец певица люди","👨‍🎤":"man мужчина singer певец певица люди","👩‍🎤":"woman женщина singer певец певица люди","🧑‍🎨":"artist художник люди","🧑‍✈️":"pilot пилот летчик люди","🧑‍🚀":"astronaut космонавт люди","👨‍🚀":"man мужчина astronaut космонавт люди","👩‍🚀":"woman женщина astronaut космонавт люди","🧑‍🚒":"firefighter пожарный люди","👮":"cop полицейский police полиция officer офицер люди","🕵️":"detective детектив люди","💂":"guard охранник люди","🥷":"ninja ниндзя люди","👷":"construction строитель стройка worker рабочий работник люди","🫅":"person человек crown корона люди","🤴":"prince принц люди","👸":"princess принцесса люди","👳":"person человек wearing в turban тюрбан люди","👲":"man мужчина gua гуа pi mao person человек skullcap тюбетейка люди","🧕":"woman женщина headscarf платок хиджаб люди","🤵":"person человек tuxedo смокинг жених люди","👰":"person человек veil фата люди","🤰":"pregnant беременная woman женщина люди","🫃":"pregnant беременная man мужчина люди","🫄":"pregnant беременная person человек люди","🤱":"breast грудь feeding кормление люди","👩‍🍼":"woman женщина feeding кормление baby малыш ребенок младенец люди","👨‍🍼":"man мужчина feeding кормление baby малыш ребенок младенец люди","🧑‍🍼":"person человек feeding кормление baby малыш ребенок младенец люди","👼":"angel ангел baby малыш ребенок младенец люди","🎅":"santa санта клаус дед мороз claus люди","🤶":"mrs миссис claus клаус люди","🧑‍🎄":"mx claus клаус люди","🦸":"superhero супергерой люди","🦹":"supervillain суперзлодей люди","🧙":"mage маг люди","🧚":"fairy фея люди","🧛":"vampire вампир люди","🧜":"merperson русалка люди","🧝":"elf эльф люди","🧞":"genie джинн люди","🧟":"zombie зомби люди","🧌":"troll тролль люди","💆":"massage массаж person человек getting получает люди","💇":"haircut стрижка person человек getting получает люди","🚶":"person человек walking идет ходьба люди","🧍":"person человек standing стоит люди","🧎":"kneeling на коленях person человек люди","🏃":"person человек running бежит бег runner бегун люди","💃":"dancer танцор woman женщина dancing танцует люди","🕺":"man мужчина dancing танцует люди","🕴️":"person человек suit масть levitating парит люди","👯":"dancers танцоры people люди bunny зайка кролик ears уши","🧖":"person человек steamy парная room комната sauna баня сауна люди","🧗":"climbing скалолаз person человек люди","🤺":"person человек fencing фехтование люди","🏇":"horse лошадь конь racing гонки люди","⛷️":"skier лыжник люди","🏂":"snowboarder сноубордист люди","🏌️":"person человек golfing гольф люди","🏄":"person человек surfing серфинг surfer серфер люди","🚣":"person человек rowing гребля boat лодка rowboat люди","🏊":"person человек swimming плавание swimmer пловец люди","⛹️":"person человек bouncing прыгает мяч ball шар люди","🏋️":"person человек lifting поднимает weights штанга гиря люди","🚴":"bicyclist велосипедист person человек biking велосипед люди","🚵":"mountain гора горы bicyclist велосипедист person человек biking велосипед люди","🤸":"cartwheeling колесо person человек люди","🤼":"people люди wrestling борьба","🤽":"person человек playing игральные water вода водяной polo поло люди","🤾":"handball гандбол person человек playing игральные люди","🤹":"juggling жонглирует person человек люди","🧘":"lotus лотос йога position поза person человек люди","🛀":"bath ванна купание person человек taking берет люди","🛌":"person человек bed кровать постель sleeping спит сон спать люди","🧑‍🤝‍🧑":"people люди holding держит hands руки ладони","👭":"two два women женщины holding держит hands руки ладони люди","👫":"couple пара woman женщина man мужчина holding держит hands руки ладони люди","👬":"men мужчины holding держит hands руки ладони two два люди","💏":"couplekiss поцелуй пара люди","💑":"couple пара heart сердце сердечко любовь сердца люди","👪":"family семья люди","🗣️":"speaking говорит head голова люди","👤":"bust бюст silhouette силуэт люди","👥":"busts бюсты silhouette силуэт люди","🫂":"people люди hugging обнимает объятия","👣":"footprints следы люди","🐵":"monkey обезьяна face лицо смайл смайлик рожица животные","🐒":"monkey обезьяна животные","🦍":"gorilla горилла животные","🦧":"orangutan орангутан животные","🐶":"dog собака пес собачка щенок собаки face лицо смайл смайлик рожица животные","🐕":"dog собака пес собачка щенок собаки dog2 животные","🦮":"guide собака-поводырь dog собака пес собачка щенок собаки животные","🐕‍🦺":"service сервис dog собака пес собачка щенок собаки животные","🐩":"poodle пудель животные","🐺":"wolf волк животные","🦊":"fox лиса лисица face лицо смайл смайлик рожица животные","🦝":"raccoon енот животные","🐱":"cat кот кошка котик кошки коты face лицо смайл смайлик рожица животные","🐈":"cat кот кошка котик кошки коты cat2 животные","🐈‍⬛":"black черный cat кот кошка котик кошки коты животные","🦁":"lion лев животные","🐯":"tiger тигр face лицо смайл смайлик рожица животные","🐅":"tiger тигр tiger2 животные","🐆":"leopard леопард животные","🐴":"horse лошадь конь face лицо смайл смайлик рожица животные","🫎":"moose лось животные","🫏":"donkey осел ослик животные","🐎":"horse лошадь конь racehorse скаковая животные","🦄":"unicorn единорог животные","🦓":"zebra зебра животные","🦌":"deer олень животные","🦬":"bison бизон животные","🐮":"cow корова face лицо смайл смайлик рожица животные","🐂":"ox бык вол животные","🐃":"water вода водяной buffalo буйвол животные","🐄":"cow корова cow2 животные","🐷":"pig свинья поросенок face лицо смайл смайлик рожица животные","🐖":"pig свинья поросенок pig2 животные","🐗":"boar кабан животные","🐽":"pig свинья поросенок nose нос животные","🐏":"ram баран животные","🐑":"ewe овца sheep животные","🐐":"goat коза животные","🐪":"camel верблюд dromedary животные","🐫":"two два hump горб camel верблюд животные","🦙":"llama лама животные","🦒":"giraffe жираф животные","🐘":"elephant слон животные","🦣":"mammoth мамонт животные","🦏":"rhinoceros носорог животные","🦛":"hippopotamus бегемот животные","🐭":"mouse мышь мышка face лицо смайл смайлик рожица животные","🐁":"mouse мышь мышка mouse2 животные","🐀":"rat крыса животные","🐹":"hamster хомяк животные","🐰":"rabbit кролик заяц зайчик face лицо смайл смайлик рожица животные","🐇":"rabbit кролик заяц зайчик rabbit2 животные","🐿️":"chipmunk бурундук животные","🦫":"beaver бобер животные","🦔":"hedgehog еж животные","🦇":"bat летучая мышь животные","🐻":"bear медведь мишка животные","🐻‍❄️":"polar полярный белый bear медведь мишка животные","🐨":"koala коала животные","🐼":"panda панда face лицо смайл смайлик рожица животные","🦥":"sloth ленивец животные","🦦":"otter выдра животные","🦨":"skunk скунс животные","🦘":"kangaroo кенгуру животные","🦡":"badger барсук животные","🐾":"feet ступни paw лапа prints следы лапы животные","🦃":"turkey индейка животные","🐔":"chicken курица цыпленок животные","🐓":"rooster петух животные","🐣":"hatching вылупляется chick цыпленок животные","🐤":"baby малыш ребенок младенец chick цыпленок животные","🐥":"front вперед facing лицом baby малыш ребенок младенец chick цыпленок hatched вылупился животные","🐦":"bird птица птичка птицы животные","🐧":"penguin пингвин животные","🕊️":"dove голубь мир животные","🦅":"eagle орел животные","🦆":"duck утка животные","🦢":"swan лебедь животные","🦉":"owl сова животные","🦤":"dodo додо животные","🪶":"feather перо животные","🦩":"flamingo фламинго животные","🦚":"peacock павлин животные","🦜":"parrot попугай животные","🪽":"wing крыло животные","🐦‍⬛":"black bird crow raven черная птица ворона ворон животные","🪿":"goose гусь животные","🐦‍🔥":"phoenix fire bird феникс огненная птица животные","🐸":"frog лягушка жаба животные","🐊":"crocodile крокодил животные","🐢":"turtle черепаха животные","🦎":"lizard ящерица животные","🐍":"snake змея животные","🐲":"dragon дракон face лицо смайл смайлик рожица животные","🐉":"dragon дракон животные","🦕":"sauropod динозавр животные","🦖":"t rex динозавр тираннозавр животные","🐳":"spouting фонтан whale кит животные","🐋":"whale кит whale2 животные","🐬":"dolphin дельфин flipper ласты животные","🦭":"seal тюлень животные","🐟":"fish рыба рыбка рыбы животные","🐠":"tropical тропическая fish рыба рыбка рыбы животные","🐡":"blowfish иглобрюх животные","🦈":"shark акула животные","🐙":"octopus осьминог животные","🐚":"shell ракушка spiral спираль животные","🪸":"coral коралл животные","🪼":"jellyfish медуза животные","🦀":"crab краб животные","🦞":"lobster омар животные","🦐":"shrimp креветка животные","🦑":"squid кальмар животные","🦪":"oyster устрица животные","🐌":"snail улитка животные","🦋":"butterfly бабочка животные","🐛":"bug жук насекомое животные","🐜":"ant муравей животные","🐝":"honeybee пчела животные","🪲":"beetle жук животные","🐞":"lady божья коровка beetle жук животные","🦗":"cricket сверчок животные","🪳":"cockroach таракан животные","🕷️":"spider паук животные","🕸️":"spider паук web паутина животные","🦂":"scorpion скорпион животные","🦟":"mosquito комар животные","🪰":"fly муха животные","🪱":"worm червяк животные","🦠":"microbe микроб животные","💐":"bouquet букет растения","🌸":"cherry вишня blossom цветок цветение растения","💮":"white белый flower цветок цветы цветочек растения","🪷":"lotus лотос йога растения","🏵️":"rosette розетка растения","🌹":"rose роза растения","🥀":"wilted увядший flower цветок цветы цветочек растения","🌺":"hibiscus гибискус растения","🌻":"sunflower подсолнух растения","🌼":"blossom цветок цветение растения","🌷":"tulip тюльпан растения","🪻":"hyacinth гиацинт цветок растения","🌱":"seedling росток растения","🪴":"potted горшок plant растение растения","🌲":"evergreen елка хвойное tree дерево деревья растения","🌳":"deciduous дерево tree елка деревья растения","🌴":"palm ладонь пальма tree дерево елка деревья растения","🌵":"cactus кактус растения","🌾":"ear ухо rice рис sheaf колосья растения","🌿":"herb трава растения","☘️":"shamrock клевер растения","🍀":"four четыре leaf лист clover клевер растения","🍁":"maple клен leaf лист растения","🍂":"fallen опавший leaf лист растения","🍃":"leaf лист fluttering порхает wind ветер leaves листья растения","🪹":"empty пустой nest гнездо растения","🪺":"nest гнездо eggs яйца растения","🍄":"mushroom гриб растения","🍇":"grapes виноград еда напитки","🍈":"melon дыня еда напитки","🍉":"watermelon арбуз еда напитки","🍊":"mandarin мандарин orange оранжевый апельсин tangerine еда напитки","🍋":"lemon лимон еда напитки","🍋‍🟩":"lime лайм еда напитки","🍌":"banana банан еда напитки","🍍":"pineapple ананас еда напитки","🥭":"mango манго еда напитки","🍎":"apple яблоко red красный еда напитки","🍏":"green зеленый apple яблоко еда напитки","🍐":"pear груша еда напитки","🍑":"peach персик еда напитки","🍒":"cherries вишни еда напитки","🍓":"strawberry клубника еда напитки","🫐":"blueberries черника голубика еда напитки","🥝":"kiwi киви fruit фрукт еда напитки","🍅":"tomato помидор томат еда напитки","🫒":"olive оливка еда напитки","🥥":"coconut кокос еда напитки","🥑":"avocado авокадо еда напитки","🍆":"eggplant баклажан еда напитки","🥔":"potato картошка картофель еда напитки","🥕":"carrot морковь еда напитки","🌽":"corn кукуруза ear ухо еда напитки","🌶️":"hot жарко горячий pepper перец еда напитки","🫑":"bell колокольчик звонок колокол pepper перец еда напитки","🥒":"cucumber огурец еда напитки","🥬":"leafy зелень green зеленый еда напитки","🥦":"broccoli брокколи еда напитки","🧄":"garlic чеснок еда напитки","🧅":"onion лук еда напитки","🥜":"peanuts арахис еда напитки","🫘":"beans фасоль бобы еда напитки","🌰":"chestnut каштан еда напитки","🫚":"ginger root имбирь еда напитки","🫛":"pea pod горох стручок еда напитки","🍄‍🟫":"brown mushroom коричневый гриб еда напитки","🍞":"bread хлеб еда напитки","🥐":"croissant круассан еда напитки","🥖":"baguette багет bread хлеб еда напитки","🫓":"flatbread лепешка еда напитки","🥨":"pretzel крендель еда напитки","🥯":"bagel бублик еда напитки","🥞":"pancakes блины панкейки еда напитки","🧇":"waffle вафля еда напитки","🧀":"cheese сыр wedge кусок еда напитки","🍖":"meat мясо bone кость еда напитки","🍗":"poultry птица курица leg нога ножка еда напитки","🥩":"cut отрезок meat мясо еда напитки","🥓":"bacon бекон еда напитки","🍔":"hamburger бургер гамбургер еда напитки","🍟":"french французский fries картошка фри еда напитки","🍕":"pizza пицца еда напитки","🌭":"хот-дог хотдог hot жарко горячий dog собака пес собачка щенок собаки hotdog еда напитки","🥪":"sandwich сэндвич бутерброд еда напитки","🌮":"taco тако еда напитки","🌯":"burrito буррито еда напитки","🫔":"tamale тамале еда напитки","🥙":"stuffed фаршированный flatbread лепешка еда напитки","🧆":"falafel фалафель еда напитки","🥚":"egg яйцо еда напитки","🍳":"cooking готовка жарить fried жареный egg яйцо еда напитки","🥘":"shallow неглубокая pan сковорода food еда еду еды напитки","🍲":"pot кастрюля горшок food еда еду еды stew рагу напитки","🫕":"fondue фондю еда напитки","🥣":"bowl миска тарелка spoon ложка еда напитки","🥗":"green зеленый salad салат еда напитки","🍿":"popcorn попкорн еда напитки","🧈":"butter масло еда напитки","🧂":"salt соль еда напитки","🥫":"canned консервы food еда еду еды напитки","🍱":"bento бенто box коробка еда напитки","🍘":"rice рис cracker крекер еда напитки","🍙":"rice рис ball мяч шар еда напитки","🍚":"cooked вареный rice рис еда напитки","🍛":"curry карри rice рис еда напитки","🍜":"ramen рамен лапша steaming горячий пар bowl миска тарелка еда напитки","🍝":"spaghetti спагетти макароны паста еда напитки","🍠":"roasted жареный sweet сладкий potato картошка картофель еда напитки","🍢":"oden одэн еда напитки","🍣":"sushi суши еда напитки","🍤":"fried жареный shrimp креветка еда напитки","🍥":"fish рыба рыбка рыбы cake торт пирог swirl спираль еда напитки","🥮":"moon луна месяц луны cake торт пирог еда напитки","🍡":"dango данго еда напитки","🥟":"dumpling пельмень вареник еда напитки","🥠":"fortune предсказание cookie печенье еда напитки","🥡":"takeout еда навынос box коробка напитки","🍦":"icecream мороженое soft мягкий ice лед cream крем еда напитки","🍧":"мороженое shaved тертый ice лед еда напитки","🍨":"мороженое ice лед cream крем еда напитки","🍩":"doughnut пончик еда напитки","🍪":"cookie печенье еда напитки","🎂":"birthday день рождения тортик cake торт пирог еда напитки","🍰":"cake торт пирог shortcake еда напитки","🧁":"cupcake кекс капкейк еда напитки","🥧":"pie пирог еда напитки","🍫":"chocolate шоколад bar плитка еда напитки","🍬":"candy конфета еда напитки","🍭":"lollipop леденец еда напитки","🍮":"custard пудинг еда напитки","🍯":"honey мед pot кастрюля горшок еда напитки","🍼":"baby малыш ребенок младенец bottle бутылка еда напитки","🥛":"glass стакан бокал стекло milk молоко еда напитки","☕":"coffee кофе чай напиток hot жарко горячий beverage еда напитки","🫖":"teapot чайник еда напитки","🍵":"tea чай teacup чашка without без handle ручка еда напитки","🍶":"sake саке еда напитки","🍾":"bottle бутылка popping хлопок cork пробка champagne шампанское еда напитки","🍷":"wine вино glass стакан бокал стекло еда напитки","🍸":"cocktail коктейль glass стакан бокал стекло еда напитки","🍹":"tropical тропическая drink напиток еда напитки","🍺":"beer пиво mug кружка еда напитки","🍻":"beers пиво clinking чокаются beer mugs кружки еда напитки","🥂":"clinking чокаются glasses очки стаканы еда напитки","🥃":"tumbler стакан виски glass бокал стекло еда напитки","🫗":"pouring наливает liquid жидкость еда напитки","🥤":"cup чашка стаканчик straw соломинка еда напитки","🧋":"bubble пузырь tea чай еда напитки","🧃":"beverage напиток box коробка еда напитки","🧉":"mate мате еда напитки","🧊":"ice лед cube кубик еда напитки","🥢":"chopsticks палочки еда напитки","🍽️":"fork вилка knife нож plate тарелка еда напитки","🍴":"fork вилка knife нож еда напитки","🥄":"spoon ложка еда напитки","🔪":"hocho нож kitchen кухня knife еда напитки","🫙":"jar банка еда напитки","🏺":"amphora амфора еда напитки","🌍":"earth земля планета africa африка globe глобус мир showing показывает europe европа путешествия","🌎":"earth земля планета americas америка globe глобус мир showing показывает путешествия","🌏":"earth земля планета asia азия globe глобус мир showing показывает australia австралия путешествия","🌐":"globe глобус земля мир meridians меридианы путешествия","🗺️":"world мир map карта путешествия","🗾":"japan япония map карта путешествия","🧭":"compass компас путешествия","🏔️":"snow снег capped снежная шапка mountain гора горы путешествия","⛰️":"mountain гора горы путешествия","🌋":"volcano вулкан путешествия","🗻":"mount гора fuji фудзи путешествия","🏕️":"camping кемпинг лагерь путешествия","🏖️":"beach пляж umbrella зонтик путешествия","🏜️":"desert пустыня путешествия","🏝️":"desert пустыня island остров путешествия","🏞️":"national национальный park парк путешествия","🏟️":"stadium стадион путешествия","🏛️":"classical классический building здание путешествия","🏗️":"building здание construction строитель стройка путешествия","🧱":"brick кирпич bricks кирпичи путешествия","🪨":"rock камень скала путешествия","🪵":"wood дерево путешествия","🛖":"hut хижина путешествия","🏘️":"houses дома путешествия","🏚️":"derelict заброшенный house дом путешествия","🏠":"house дом путешествия","🏡":"house дом garden сад путешествия","🏢":"office офис building здание путешествия","🏣":"japanese японский post почта office офис путешествия","🏤":"european европейский post почта office офис путешествия","🏥":"hospital больница путешествия","🏦":"bank банк путешествия","🏨":"hotel отель гостиница путешествия","🏩":"love любовь влюблен люблю hotel отель гостиница путешествия","🏪":"convenience магазин store путешествия","🏫":"school школа путешествия","🏬":"department универмаг store магазин путешествия","🏭":"factory завод путешествия","🏯":"japanese японский castle замок путешествия","🏰":"castle замок european европейский путешествия","💒":"wedding свадьба путешествия","🗼":"tokyo токио tower башня путешествия","🗽":"statue статуя liberty свобода путешествия","⛪":"church церковь путешествия","🕌":"mosque мечеть путешествия","🛕":"hindu индуистский temple храм путешествия","🕍":"synagogue синагога путешествия","⛩️":"shinto синто shrine святыня путешествия","🕋":"kaaba кааба путешествия","⛲":"fountain фонтан путешествия","⛺":"tent палатка путешествия","🌁":"foggy туман путешествия","🌃":"night ночь stars звезды путешествия","🏙️":"cityscape город путешествия","🌄":"sunrise рассвет восход over над mountains горы путешествия","🌅":"sunrise рассвет восход путешествия","🌆":"city город sunset закат cityscape dusk путешествия","🌇":"city город sunrise рассвет восход sunset закат путешествия","🌉":"bridge мост night ночь путешествия","♨️":"hot жарко горячий springs горячие источники путешествия","🎠":"carousel карусель horse лошадь конь путешествия","🛝":"playground детская площадка slide горка путешествия","🎡":"ferris колесо обозрения wheel путешествия","🎢":"roller американские горки coaster путешествия","💈":"barber парикмахерская pole столб удочка путешествия","🎪":"circus цирк tent палатка путешествия","🚂":"locomotive паровоз steam пар путешествия","🚃":"railway железная дорога car машина автомобиль авто путешествия","🚄":"bullettrain скоростной поезд side бок high высокая speed скорость train путешествия","🚅":"bullet скоростной train поезд bullettrain front вперед путешествия","🚆":"train поезд train2 путешествия","🚇":"metro метро путешествия","🚈":"light свет лампа огни rail рельсы путешествия","🚉":"station станция путешествия","🚊":"tram трамвай путешествия","🚝":"monorail монорельс путешествия","🚞":"mountain гора горы railway железная дорога путешествия","🚋":"tram трамвай car машина автомобиль авто путешествия","🚌":"bus автобус путешествия","🚍":"oncoming встречный bus автобус путешествия","🚎":"trolleybus троллейбус путешествия","🚐":"minibus маршрутка путешествия","🚑":"ambulance скорая путешествия","🚒":"fire огонь пожар engine двигатель машина путешествия","🚓":"police полиция car машина автомобиль авто путешествия","🚔":"oncoming встречный police полиция car машина автомобиль авто путешествия","🚕":"taxi такси путешествия","🚖":"oncoming встречный taxi такси путешествия","🚗":"automobile автомобиль car машина авто red красный путешествия","🚘":"oncoming встречный automobile автомобиль путешествия","🚙":"blue синий голубой car машина автомобиль авто sport спорт utility внедорожник vehicle транспорт путешествия","🛻":"pickup пикап truck грузовик путешествия","🚚":"delivery доставка truck грузовик путешествия","🚛":"articulated фура lorry грузовик путешествия","🚜":"tractor трактор путешествия","🏎️":"racing гонки car машина автомобиль авто путешествия","🏍️":"motorcycle мотоцикл путешествия","🛵":"motor мотор scooter самокат скутер путешествия","🦽":"manual ручное wheelchair инвалидная коляска путешествия","🦼":"motorized моторизованный wheelchair инвалидная коляска путешествия","🛺":"auto авто rickshaw рикша путешествия","🚲":"bicycle велосипед bike путешествия","🛴":"kick самокат scooter скутер путешествия","🛹":"skateboard скейт путешествия","🛼":"roller американские горки skate коньки путешествия","🚏":"bus автобус stop стоп busstop остановка путешествия","🛣️":"motorway шоссе путешествия","🛤️":"railway железная дорога track путь трек путешествия","🛢️":"oil нефть масло drum барабан путешествия","⛽":"fuel топливо pump насос заправка fuelpump путешествия","🛞":"wheel колесо путешествия","🚨":"police полиция car машина автомобиль авто light свет лампа огни rotating мигалка путешествия","🚥":"horizontal горизонтальный traffic светофор light свет лампа огни путешествия","🚦":"vertical вертикальный traffic светофор light свет лампа огни путешествия","🛑":"stop стоп sign знак путешествия","🚧":"construction строитель стройка путешествия","⚓":"anchor якорь путешествия","🛟":"ring кольцо buoy буй путешествия","⛵":"boat лодка sailboat парусник путешествия","🛶":"canoe каноэ путешествия","🚤":"speedboat катер путешествия","🛳️":"passenger пассажирский ship корабль путешествия","⛴️":"ferry паром путешествия","🛥️":"motor мотор boat лодка путешествия","🚢":"ship корабль путешествия","✈️":"airplane самолет путешествия","🛩️":"small маленький airplane самолет путешествия","🛫":"airplane самолет departure вылет flight путешествия","🛬":"airplane самолет arrival прилет flight путешествия","🪂":"parachute парашют путешествия","💺":"seat сиденье путешествия","🚁":"helicopter вертолет путешествия","🚟":"suspension подвесная railway железная дорога путешествия","🚠":"mountain гора горы cableway канатная дорога путешествия","🚡":"aerial воздушная tramway трамвай путешествия","🛰️":"путешествия","🚀":"rocket ракета путешествия","🛸":"flying летит saucer тарелка нло путешествия","🛎️":"bellhop коридорный bell колокольчик звонок колокол путешествия","🧳":"luggage багаж чемодан путешествия","⌛":"hourglass песочные часы done готово время погода","⏳":"hourglass песочные часы not не done готово flowing течет sand песок время погода","⌚":"watch часы время погода","⏰":"alarm будильник clock часы время погода","⏱️":"stopwatch секундомер время погода","⏲️":"timer таймер clock часы время погода","🕰️":"mantelpiece часы clock время погода","🕛":"clock12 часы время 12:00 ровно twelve двенадцать o clock погода","🕧":"clock1230 часы время 12:30 половина twelve двенадцать thirty тридцать погода","🕐":"clock1 часы время 1:00 ровно one один o clock погода","🕜":"clock130 часы время 1:30 половина one один thirty тридцать погода","🕑":"clock2 часы время 2:00 ровно two два o clock погода","🕝":"clock230 часы время 2:30 половина two два thirty тридцать погода","🕒":"clock3 часы время 3:00 ровно three три o clock погода","🕞":"clock330 часы время 3:30 половина three три thirty тридцать погода","🕓":"clock4 часы время 4:00 ровно four четыре o clock погода","🕟":"clock430 часы время 4:30 половина four четыре thirty тридцать погода","🕔":"clock5 часы время 5:00 ровно five пять o clock погода","🕠":"clock530 часы время 5:30 половина five пять thirty тридцать погода","🕕":"clock6 часы время 6:00 ровно six шесть o clock погода","🕡":"clock630 часы время 6:30 половина six шесть thirty тридцать погода","🕖":"clock7 часы время 7:00 ровно seven семь o clock погода","🕢":"clock730 часы время 7:30 половина seven семь thirty тридцать погода","🕗":"clock8 часы время 8:00 ровно eight восемь o clock погода","🕣":"clock830 часы время 8:30 половина eight восемь thirty тридцать погода","🕘":"clock9 часы время 9:00 ровно nine девять o clock погода","🕤":"clock930 часы время 9:30 половина nine девять thirty тридцать погода","🕙":"clock10 часы время 10:00 ровно ten десять o clock погода","🕥":"clock1030 часы время 10:30 половина ten десять thirty тридцать погода","🕚":"clock11 часы время 11:00 ровно eleven одиннадцать o clock погода","🕦":"clock1130 часы время 11:30 половина eleven одиннадцать thirty тридцать погода","🌑":"new новый moon луна месяц луны время погода","🌒":"waxing растущая crescent полумесяц moon луна месяц луны время погода","🌓":"first первая quarter четверть moon луна месяц луны время погода","🌔":"moon луна месяц луны waxing растущая gibbous выпуклая время погода","🌕":"full полная moon луна месяц луны время погода","🌖":"waning убывающая gibbous выпуклая moon луна месяц луны время погода","🌗":"last последняя quarter четверть moon луна месяц луны время погода","🌘":"waning убывающая crescent полумесяц moon луна месяц луны время погода","🌙":"crescent полумесяц moon луна месяц луны время погода","🌚":"new новый moon луна месяц луны face лицо смайл смайлик рожица время погода","🌛":"first первая quarter четверть moon луна месяц луны face лицо смайл смайлик рожица время погода","🌜":"last последняя quarter четверть moon луна месяц луны face лицо смайл смайлик рожица время погода","🌡️":"thermometer градусник температура термометр время погода","☀️":"sun солнце время погода","🌝":"full полная moon луна месяц луны face лицо смайл смайлик рожица время погода","🌞":"sun солнце face лицо смайл смайлик рожица время погода","🪐":"ringed кольца planet планета время погода","⭐":"star звезда звезды время погода","🌟":"glowing сияющая star звезда звезды star2 время погода","🌠":"shooting падающая star звезда звезды stars время погода","🌌":"milky млечный way путь время погода","☁️":"cloud облако тучи время погода","⛅":"partly частично sunny солнечный sun солнце behind cloud облако тучи время погода","⛈️":"cloud облако тучи lightning молния гроза rain дождь время погода","🌤️":"sun солнце behind small маленький cloud облако тучи время погода","🌥️":"sun солнце behind large большой cloud облако тучи время погода","🌦️":"sun солнце behind rain дождь cloud облако тучи время погода","🌧️":"cloud облако тучи rain дождь время погода","🌨️":"cloud облако тучи snow снег время погода","🌩️":"cloud облако тучи lightning молния гроза время погода","🌪️":"tornado торнадо время погода","🌫️":"fog туман время погода","🌬️":"wind ветер face лицо смайл смайлик рожица время погода","🌀":"cyclone циклон время погода","🌈":"rainbow радуга время погода","🌂":"closed закрытый umbrella зонтик время погода","☂️":"umbrella зонтик время погода","☔":"umbrella зонтик rain дождь drops капли время погода","⛱️":"umbrella зонтик ground земля время погода","⚡":"high высокая voltage напряжение zap молния время погода","❄️":"snowflake снежинка время погода","☃️":"snowman снеговик время погода","⛄":"snowman снеговик without без snow снег время погода","☄️":"comet комета время погода","🔥":"fire огонь пожар время погода","💧":"droplet капля время погода","🌊":"ocean океан water вода водяной wave помахать волна время погода","🎃":"jack тыква хэллоуин o lantern фонарь праздники спорт","🎄":"новый год елка christmas рождество tree дерево деревья праздники спорт","🎆":"fireworks фейерверк салют праздники спорт","🎇":"sparkler бенгальский огонь праздники спорт","🧨":"firecracker петарда праздники спорт","✨":"sparkles блестки искры праздники спорт","🎈":"balloon шарик пузырь воздушный шар праздники спорт","🎉":"party вечеринка праздник popper tada ура праздники спорт","🎊":"confetti конфетти ball мяч шар праздники спорт","🎋":"tanabata танабата tree дерево елка деревья праздники спорт","🎍":"bamboo бамбук pine сосна decoration украшение праздники спорт","🎎":"japanese японский dolls куклы праздники спорт","🎏":"carp карп streamer флажок flags флаги праздники спорт","🎐":"wind ветер chime колокольчик праздники спорт","🎑":"moon луна месяц луны viewing любование ceremony церемония rice рис scene сцена праздники спорт","🧧":"red красный envelope конверт письмо праздники спорт","🎀":"ribbon лента бант праздники спорт","🎁":"gift подарок wrapped завернутый праздники спорт","🎗️":"reminder напоминание ribbon лента бант праздники спорт","🎟️":"admission вход tickets билеты праздники спорт","🎫":"ticket билет праздники спорт","🎖️":"military военный medal медаль праздники спорт","🏆":"trophy кубок трофей праздники спорт","🏅":"medal медаль sports спорт праздники","🥇":"1st place место medal медаль праздники спорт","🥈":"2nd place место medal медаль праздники спорт","🥉":"3rd place место medal медаль праздники спорт","⚽":"soccer футбол ball мяч шар праздники спорт","⚾":"baseball бейсбол праздники спорт","🥎":"softball софтбол праздники спорт","🏀":"basketball баскетбол праздники спорт","🏐":"volleyball волейбол праздники спорт","🏈":"american американский football футбол праздники спорт","🏉":"rugby регби football футбол праздники спорт","🎾":"tennis теннис праздники спорт","🥏":"flying летит disc диск праздники спорт","🎳":"bowling боулинг праздники спорт","🏏":"cricket сверчок game игра праздники спорт","🏑":"field поле hockey хоккей праздники спорт","🏒":"ice лед hockey хоккей праздники спорт","🥍":"lacrosse лакросс праздники спорт","🏓":"ping пинг pong понг праздники спорт","🏸":"badminton бадминтон праздники спорт","🥊":"boxing бокс glove перчатка праздники спорт","🥋":"martial боевые arts искусства uniform форма праздники спорт","🥅":"goal ворота гол net сетка праздники спорт","⛳":"flag флаг hole дыра golf гольф праздники спорт","⛸️":"ice лед skate коньки праздники спорт","🎣":"fishing рыбалка pole столб удочка fish рыба рыбка рыбы праздники спорт","🤿":"diving дайвинг mask маска праздники спорт","🎽":"running бежит бег shirt рубашка футболка sash лента праздники спорт","🎿":"ski лыжа skis лыжи праздники спорт","🛷":"sled санки праздники спорт","🥌":"curling керлинг stone камень праздники спорт","🎯":"bullseye мишень dart дротик праздники спорт","🪀":"yo праздники спорт","🪁":"kite воздушный змей праздники спорт","🔫":"gun пистолет water вода водяной pistol праздники спорт","🎱":"8ball pool бильярд 8 восемь ball мяч шар праздники спорт","🔮":"crystal хрусталь ball мяч шар праздники спорт","🪄":"magic магия wand палочка праздники спорт","🎮":"приставка геймпад video видео game игра праздники спорт","🕹️":"joystick джойстик праздники спорт","🎰":"slot игровой автомат machine машина праздники спорт","🎲":"game игра die кубик праздники спорт","🧩":"jigsaw пазл puzzle piece кусочек праздники спорт","🧸":"teddy плюшевый bear медведь мишка праздники спорт","🪅":"pinata пиньята pi ata праздники спорт","🪩":"mirror зеркало ball мяч шар праздники спорт","🪆":"nesting матрешка dolls куклы праздники спорт","♠️":"spade пики suit масть праздники спорт","♥️":"heart сердце сердечко любовь сердца suit масть праздники спорт","♦️":"diamond бубны suit масть праздники спорт","♣️":"club трефы suit масть праздники спорт","♟️":"chess шахматы pawn пешка праздники спорт","🃏":"black черный joker джокер праздники спорт","🀄":"mahjong маджонг red красный dragon дракон праздники спорт","🎴":"flower цветок цветы цветочек playing игральные cards карты праздники спорт","🎭":"performing театр arts искусства праздники спорт","🖼️":"framed рамка picture картина фото праздники спорт","🎨":"art искусство artist художник palette палитра праздники спорт","🧵":"thread нитки праздники спорт","🪡":"sewing шитье needle игла праздники спорт","🧶":"yarn пряжа праздники спорт","🪢":"knot узел праздники спорт","👓":"eyeglasses очки glasses стаканы предметы","🕶️":"sunglasses солнечные очки крутой предметы","🥽":"goggles очки предметы","🥼":"lab лаборатория coat пальто халат предметы","🦺":"safety безопасность vest жилет предметы","👔":"necktie галстук предметы","👕":"shirt рубашка футболка t tshirt предметы","👖":"jeans джинсы предметы","🧣":"scarf шарф предметы","🧤":"gloves перчатки предметы","🧥":"coat пальто халат предметы","🧦":"socks носки предметы","👗":"dress платье предметы","👘":"kimono кимоно предметы","🥻":"sari сари предметы","🩱":"one один piece кусочек swimsuit купальник предметы","🩲":"briefs трусы swim плавание brief предметы","🩳":"shorts шорты предметы","👙":"bikini бикини предметы","👚":"womans женский clothes одежда woman женщина s предметы","🪭":"folding hand fan веер предметы","👛":"purse кошелек предметы","👜":"handbag сумка предметы","👝":"clutch клатч bag сумка пакет pouch предметы","🛍️":"shopping покупки bags пакеты предметы","🎒":"backpack рюкзак school школа satchel ранец предметы","🩴":"thong сланец sandal сандалия предметы","👞":"mans мужской shoe туфля ботинок man мужчина s предметы","👟":"athletic кроссовки shoe туфля ботинок running бежит бег предметы","🥾":"hiking походные boot ботинок сапог предметы","🥿":"flat балетка shoe туфля ботинок предметы","👠":"high высокая heeled каблук shoe туфля ботинок heel предметы","👡":"sandal сандалия woman женщина s предметы","🩰":"ballet балет shoes обувь предметы","👢":"boot ботинок сапог woman женщина s предметы","🪮":"hair pick расческа афро предметы","👑":"crown корона предметы","👒":"womans женский hat шляпа woman женщина s предметы","🎩":"top цилиндр hat шляпа tophat предметы","🎓":"graduation выпускной cap кепка шапка mortar ступка board доска предметы","🧢":"billed козырек cap кепка шапка предметы","🪖":"military военный helmet шлем предметы","⛑️":"rescue спасатель worker рабочий работник s helmet шлем предметы","📿":"prayer молитвенные beads четки бусы предметы","💄":"lipstick помада предметы","💍":"ring кольцо предметы","💎":"gem драгоценность stone камень предметы","🔇":"mute без звука muted speaker динамик колонка предметы","🔈":"speaker динамик колонка low низкая volume громкость предметы","🔉":"sound звук speaker динамик колонка medium средняя volume громкость предметы","🔊":"loud громкий sound звук speaker динамик колонка high высокая volume громкость предметы","📢":"loudspeaker громкоговоритель предметы","📣":"mega мега megaphone мегафон предметы","📯":"postal почтовый horn рожок горн предметы","🔔":"bell колокольчик звонок колокол предметы","🔕":"bell колокольчик звонок колокол slash перечеркнутый no нет запрещено предметы","🎼":"musical музыка музыкальный score партитура предметы","🎵":"musical музыка музыкальный note нота предметы","🎶":"musical музыка музыкальный notes ноты предметы","🎙️":"studio студия microphone микрофон предметы","🎚️":"level уровень slider ползунок предметы","🎛️":"control управление контроль knobs ручки предметы","🎤":"microphone микрофон предметы","🎧":"headphone наушники headphones предметы","📻":"radio радио предметы","🎷":"saxophone саксофон предметы","🪗":"accordion аккордеон предметы","🎸":"guitar гитара предметы","🎹":"musical музыка музыкальный keyboard клавиатура пианино предметы","🎺":"trumpet труба предметы","🎻":"violin скрипка предметы","🪕":"banjo банджо предметы","🥁":"drum барабан предметы","🪘":"long длинный drum барабан предметы","🪇":"maracas маракасы предметы","🪈":"flute флейта предметы","📱":"iphone телефон mobile мобильный phone предметы","📲":"calling звонит mobile мобильный phone телефон arrow стрела стрелка предметы","☎️":"telephone телефон предметы","📞":"telephone телефон receiver трубка предметы","📟":"pager пейджер предметы","📠":"fax факс machine машина предметы","🔋":"battery батарея аккумулятор предметы","🪫":"low низкая battery батарея аккумулятор предметы","🔌":"electric электрический plug вилка розетка предметы","💻":"computer компьютер laptop ноутбук предметы","🖥️":"desktop компьютер computer предметы","🖨️":"printer принтер предметы","⌨️":"keyboard клавиатура пианино предметы","🖱️":"computer компьютер mouse мышь мышка предметы","🖲️":"trackball трекбол предметы","💽":"computer компьютер disk диск minidisc предметы","💾":"floppy дискета disk диск предметы","💿":"optical оптический disk диск предметы","📀":"dvd предметы","🧮":"abacus счеты предметы","🎥":"movie кино camera камера фотоаппарат предметы","🎞️":"film пленка frames кадры предметы","📽️":"film пленка projector проектор предметы","🎬":"clapper хлопушка board доска предметы","📺":"television телевизор tv тв предметы","📷":"camera камера фотоаппарат предметы","📸":"camera камера фотоаппарат flash вспышка предметы","📹":"video видео camera камера фотоаппарат предметы","📼":"vhs кассета videocassette видеокассета предметы","🔍":"mag magnifying лупа glass стакан бокал стекло tilted наклоненная left влево левый предметы","🔎":"mag right вправо правый magnifying лупа glass стакан бокал стекло tilted наклоненная предметы","🕯️":"candle свеча предметы","💡":"bulb лампочка light свет лампа огни предметы","🔦":"flashlight фонарик предметы","🏮":"izakaya изакая lantern фонарь тыква red красный paper бумага предметы","🪔":"diya лампа lamp предметы","📔":"notebook блокнот тетрадь decorative украшенная cover обложка предметы","📕":"closed закрытый book книга книги предметы","📖":"book книга книги open открытый предметы","📗":"green зеленый book книга книги предметы","📘":"blue синий голубой book книга книги предметы","📙":"orange оранжевый апельсин book книга книги предметы","📚":"books книги предметы","📓":"notebook блокнот тетрадь предметы","📒":"ledger бухгалтерская книга предметы","📃":"page страница curl завиток предметы","📜":"scroll свиток предметы","📄":"page страница facing лицом up вверх предметы","📰":"newspaper газета предметы","🗞️":"rolled свернутый up вверх newspaper газета предметы","📑":"bookmark закладка tabs вкладки предметы","🔖":"bookmark закладка предметы","🏷️":"label ярлык предметы","💰":"money деньги bag сумка пакет moneybag мешок денег предметы","🪙":"coin монета предметы","💴":"yen иена banknote купюра предметы","💵":"dollar доллар banknote купюра предметы","💶":"euro евро banknote купюра предметы","💷":"pound фунт banknote купюра предметы","💸":"money деньги wings крылья предметы","💳":"credit кредитка card карта предметы","🧾":"receipt чек предметы","💹":"chart график диаграмма increasing рост yen иена предметы","✉️":"envelope конверт письмо предметы","📧":"e mail почта email письмо предметы","📨":"incoming входящее envelope конверт письмо предметы","📩":"envelope конверт письмо arrow стрела стрелка предметы","📤":"outbox исходящие tray лоток предметы","📥":"inbox входящие tray лоток предметы","📦":"package посылка предметы","📫":"closed закрытый mailbox почтовый ящик raised поднятая flag флаг предметы","📪":"closed закрытый mailbox почтовый ящик lowered опущенный флажок flag флаг предметы","📬":"mailbox почтовый ящик mail почта open открытый raised поднятая flag флаг предметы","📭":"mailbox почтовый ящик no нет запрещено mail почта open открытый lowered опущенный флажок flag флаг предметы","📮":"postbox почтовый ящик предметы","🗳️":"ballot голосование урна box коробка предметы","✏️":"предметы","✒️":"black черный nib перо предметы","🖋️":"fountain фонтан pen ручка предметы","🖊️":"pen ручка предметы","🖌️":"paintbrush кисть предметы","🖍️":"crayon мелок предметы","📝":"memo заметка pencil карандаш предметы","💼":"briefcase портфель предметы","📁":"file файл folder папка предметы","📂":"open открытый file файл folder папка предметы","🗂️":"card карта index указательный dividers разделители предметы","📅":"calendar календарь date дата предметы","📆":"tear слеза слезы off выкл calendar календарь предметы","🗒️":"spiral спираль notepad блокнот предметы","🗓️":"spiral спираль calendar календарь предметы","📇":"card карта index указательный предметы","📈":"chart график диаграмма increasing рост upwards вверх trend тренд предметы","📉":"chart график диаграмма decreasing падение downwards вниз trend тренд предметы","📊":"bar плитка chart график диаграмма предметы","📋":"clipboard планшет с зажимом предметы","📌":"pushpin кнопка булавка предметы","📍":"round круглая pushpin кнопка булавка предметы","📎":"paperclip скрепка предметы","🖇️":"linked связанные paperclips скрепки предметы","📏":"straight прямая ruler линейка предметы","📐":"triangular треугольная ruler линейка предметы","✂️":"scissors ножницы предметы","🗃️":"card карта file файл box коробка предметы","🗄️":"file файл cabinet картотека предметы","🗑️":"wastebasket мусорная корзина предметы","🔒":"lock замок locked закрытый предметы","🔓":"unlock открыть unlocked открытый предметы","🔏":"lock замок ink чернила pen ручка locked закрытый предметы","🔐":"closed закрытый lock замок key ключ locked предметы","🔑":"key ключ предметы","🗝️":"old старый key ключ предметы","🔨":"hammer молоток предметы","🪓":"axe топор предметы","⛏️":"pick кирка предметы","⚒️":"hammer молоток pick кирка предметы","🛠️":"hammer молоток wrench гаечный ключ предметы","🗡️":"dagger кинжал предметы","⚔️":"crossed скрещенные swords мечи предметы","💣":"bomb бомба предметы","🪃":"boomerang бумеранг предметы","🏹":"bow лук arrow стрела стрелка предметы","🛡️":"shield щит предметы","🪚":"carpentry пила saw предметы","🔧":"wrench гаечный ключ предметы","🪛":"screwdriver отвертка предметы","🔩":"nut гайка bolt болт предметы","⚙️":"gear шестеренка предметы","🗜️":"clamp зажим предметы","⚖️":"balance весы scale предметы","🦯":"probing белая трость cane white белый предметы","🔗":"link ссылка предметы","⛓️‍💥":"broken chain сломанная цепь свобода предметы","⛓️":"chains цепь предметы","🪝":"hook крюк предметы","🧰":"toolbox ящик инструментов предметы","🧲":"magnet магнит предметы","🪜":"ladder лестница предметы","⚗️":"alembic перегонный куб предметы","🧪":"test пробирка tube предметы","🧫":"petri петри dish чашка предметы","🧬":"dna днк предметы","🔬":"microscope микроскоп предметы","🔭":"telescope телескоп предметы","📡":"satellite спутник antenna антенна предметы","💉":"syringe шприц предметы","🩸":"drop капля blood кровь предметы","💊":"pill таблетка предметы","🩹":"adhesive пластырь bandage бинт повязка предметы","🩼":"crutch костыль предметы","🩺":"stethoscope стетоскоп предметы","🩻":"x икс ray луч предметы","🚪":"door дверь предметы","🛗":"elevator лифт предметы","🪞":"mirror зеркало предметы","🪟":"window окно предметы","🛏️":"предметы","🛋️":"couch диван lamp лампа предметы","🪑":"chair стул кресло предметы","🚽":"toilet туалет предметы","🪠":"plunger вантуз предметы","🚿":"shower душ предметы","🛁":"bathtub ванна предметы","🪤":"mouse мышь мышка trap ловушка предметы","🪒":"razor бритва предметы","🧴":"lotion лосьон bottle бутылка предметы","🧷":"safety безопасность pin булавка предметы","🧹":"broom метла веник предметы","🧺":"basket корзина предметы","🧻":"roll рулон paper бумага предметы","🪣":"bucket ведро предметы","🧼":"soap мыло предметы","🫧":"bubbles пузыри предметы","🪥":"toothbrush зубная щетка предметы","🧽":"sponge губка предметы","🧯":"fire огонь пожар extinguisher огнетушитель предметы","🛒":"shopping покупки cart тележка предметы","🚬":"cigarette сигарета smoking курение предметы","⚰️":"coffin гроб предметы","🪦":"headstone надгробие предметы","⚱️":"funeral похороны urn урна предметы","🧿":"nazar назар amulet амулет предметы","🪬":"hamsa хамса предметы","🗿":"moai моаи moyai предметы","🪧":"placard плакат предметы","🪪":"identification удостоверение card карта предметы","🏧":"atm банкомат sign знак знаки","🚮":"litter мусор bin урна sign знак put положить place место знаки","🚰":"potable питьевая water вода водяной знаки","♿":"wheelchair инвалидная коляска symbol символ знаки","🚹":"mens мужской men мужчины s room комната знаки","🚺":"womens женский women женщины s room комната знаки","🚻":"restroom туалет знаки","🚼":"baby малыш ребенок младенец symbol символ знаки","🚾":"water вода водяной closet туалет wc знаки","🛂":"passport паспорт control управление контроль знаки","🛃":"customs таможня знаки","🛄":"baggage багаж claim получение знаки","🛅":"left влево левый luggage багаж чемодан знаки","⚠️":"warning внимание предупреждение знаки","🚸":"children дети crossing переход знаки","⛔":"no нет запрещено entry вход знаки","🚫":"no нет запрещено entry вход sign знак prohibited знаки","🚳":"no нет запрещено bicycles велосипеды знаки","🚭":"no нет запрещено smoking курение сигарета знаки","🚯":"do not не litter мусор no нет запрещено littering мусорить знаки","🚱":"non не potable питьевая water вода водяной знаки","🚷":"no нет запрещено pedestrians пешеходы знаки","📵":"no нет запрещено mobile мобильный phones телефоны знаки","🔞":"no нет запрещено one один under под eighteen восемнадцать underage 18 знаки","☢️":"radioactive радиация знаки","☣️":"biohazard биоопасность знаки","⬆️":"up вверх arrow стрела стрелка знаки","↗️":"up вверх right вправо правый arrow стрела стрелка знаки","➡️":"right вправо правый arrow стрела стрелка знаки","↘️":"down вниз right вправо правый arrow стрела стрелка знаки","⬇️":"down вниз arrow стрела стрелка знаки","↙️":"down вниз left влево левый arrow стрела стрелка знаки","⬅️":"left влево левый arrow стрела стрелка знаки","↖️":"up вверх left влево левый arrow стрела стрелка знаки","↕️":"up вверх down вниз arrow стрела стрелка знаки","↔️":"left влево левый right вправо правый arrow стрела стрелка знаки","↩️":"right вправо правый arrow стрела стрелка curving изгиб left влево левый знаки","↪️":"left влево левый arrow стрела стрелка curving изгиб right вправо правый знаки","⤴️":"right вправо правый arrow стрела стрелка curving изгиб up вверх знаки","⤵️":"right вправо правый arrow стрела стрелка curving изгиб down вниз знаки","🔃":"arrows clockwise по часовой vertical вертикальный знаки","🔄":"arrows counterclockwise против часовой button кнопка знаки","🔙":"back назад arrow стрела стрелка знаки","🔚":"end конец arrow стрела стрелка знаки","🔛":"arrow стрела стрелка знаки","🔜":"soon скоро arrow стрела стрелка знаки","🔝":"top цилиндр arrow стрела стрелка знаки","🛐":"place место worship поклонение знаки","⚛️":"atom атом symbol символ знаки","🕉️":"om ом знаки","✡️":"star звезда звезды david давид знаки","☸️":"wheel колесо dharma дхарма знаки","☯️":"yin инь yang ян знаки","✝️":"latin латинский cross крест знаки","☦️":"orthodox православный cross крест знаки","☪️":"star звезда звезды crescent полумесяц знаки","☮️":"peace мир symbol символ знаки","🕎":"menorah менора знаки","🔯":"dotted точечная six шесть pointed заостренный star звезда звезды знаки","🪯":"khanda кханда знаки","♈":"aries овен знаки","♉":"taurus телец знаки","♊":"gemini близнецы знаки","♋":"cancer рак знаки","♌":"leo лев знаки","♍":"virgo дева знаки","♎":"libra весы знаки","♏":"scorpio скорпион scorpius знаки","♐":"sagittarius стрелец знаки","♑":"capricorn козерог знаки","♒":"aquarius водолей знаки","♓":"pisces рыбы знаки","⛎":"ophiuchus змееносец знаки","🔀":"shuffle перемешать tracks следы пути button кнопка twisted скрученный rightwards вправо arrows знаки","🔁":"repeat повтор button кнопка знаки","🔂":"repeat повтор single один button кнопка one знаки","▶️":"play играть воспроизвести button кнопка знаки","⏩":"fast быстро forward вперед button кнопка знаки","⏭️":"next следующий track путь трек button кнопка знаки","⏯️":"play играть воспроизвести pause пауза button кнопка знаки","◀️":"reverse реверс button кнопка знаки","⏪":"fast быстро reverse реверс button кнопка rewind перемотка знаки","⏮️":"last последняя track путь трек button кнопка знаки","🔼":"arrow стрела стрелка up вверх small маленький upwards button кнопка знаки","⏫":"arrow стрела стрелка double двойной up вверх fast быстро button кнопка знаки","🔽":"arrow стрела стрелка down вниз small маленький downwards button кнопка знаки","⏬":"arrow стрела стрелка double двойной down вниз fast быстро button кнопка знаки","⏸️":"pause пауза button кнопка знаки","⏹️":"stop стоп button кнопка знаки","⏺️":"record запись button кнопка знаки","⏏️":"eject извлечь button кнопка знаки","🎦":"cinema кинотеатр знаки","🔅":"dim тусклый button кнопка low низкая brightness яркость знаки","🔆":"bright яркий button кнопка high высокая brightness яркость знаки","📶":"antenna антенна bars signal сигнал strength сила знаки","🛜":"wireless wifi вайфай беспроводной интернет знаки","📳":"vibration вибрация mode режим знаки","📴":"mobile мобильный phone телефон off выкл знаки","♀️":"female женский sign знак знаки","♂️":"male мужской sign знак знаки","⚧️":"transgender трансгендер symbol символ знаки","✖️":"multiply умножить знаки","➕":"heavy жирный plus плюс sign знак знаки","➖":"heavy жирный minus минус sign знак знаки","➗":"divide разделить heavy жирный division деление sign знак знаки","🟰":"heavy жирный equals равно sign знак знаки","♾️":"infinity бесконечность знаки","‼️":"double двойной exclamation восклицательный mark знак знаки","⁉️":"exclamation восклицательный question вопрос mark знак знаки","❓":"question вопрос red красный mark знак знаки","❔":"grey серый question вопрос white белый mark знак знаки","❕":"grey серый exclamation восклицательный white белый mark знак знаки","❗":"exclamation восклицательный heavy жирный mark знак red красный знаки","〰️":"wavy волнистый dash рывок бег знаки","💱":"currency валюта exchange обмен знаки","💲":"heavy жирный dollar доллар sign знак знаки","⚕️":"medical медицинский врач symbol символ знаки","♻️":"recycling переработка symbol символ знаки","⚜️":"fleur de lis знаки","🔱":"trident трезубец emblem эмблема знаки","📛":"name имя badge бейдж знаки","🔰":"japanese японский symbol символ beginner новичок знаки","⭕":"hollow пустой red красный circle круг o знаки","✅":"check галочка mark знак button кнопка white белый знаки","☑️":"check галочка box коробка знаки","✔️":"check галочка mark знак знаки","❌":"cross крест mark знак x икс знаки","❎":"cross крест mark знак button кнопка negative отрицательный squared в квадрате знаки","➰":"curly кудрявый loop петля знаки","➿":"double двойной curly кудрявый loop петля знаки","〽️":"part часть alternation чередование mark знак знаки","✳️":"eight восемь spoked спицы asterisk звездочка знаки","✴️":"eight восемь pointed заостренный star звезда звезды знаки","❇️":"sparkle искра знаки","©️":"copyright копирайт знаки","®️":"registered зарегистрировано знаки","™️":"trade торговая mark знак знаки","#️⃣":"keycap клавиша знаки","*️⃣":"keycap клавиша знаки","0️⃣":"keycap клавиша 0 знаки","1️⃣":"keycap клавиша 1 знаки","2️⃣":"keycap клавиша 2 знаки","3️⃣":"keycap клавиша 3 знаки","4️⃣":"keycap клавиша 4 знаки","5️⃣":"keycap клавиша 5 знаки","6️⃣":"keycap клавиша 6 знаки","7️⃣":"keycap клавиша 7 знаки","8️⃣":"keycap клавиша 8 восемь знаки","9️⃣":"keycap клавиша 9 знаки","🔟":"keycap клавиша 10 ten десять знаки","🔠":"capital заглавная abcd input ввод latin латинский uppercase заглавные знаки","🔡":"input ввод latin латинский lowercase строчные знаки","🔢":"input numbers цифры числа ввод чисел знаки","🔣":"input ввод symbols символы знаки","🔤":"input ввод latin латинский letters буквы знаки","🅰️":"button кнопка blood кровь type тип знаки","🆎":"ab button кнопка blood кровь type тип знаки","🅱️":"b button кнопка blood кровь type тип знаки","🆑":"cl button кнопка знаки","🆒":"cool круто button кнопка знаки","🆓":"free бесплатно button кнопка знаки","ℹ️":"information информация знаки","🆔":"id button кнопка знаки","Ⓜ️":"circled в круге m знаки","🆕":"new новый button кнопка знаки","🆖":"ng button кнопка знаки","🅾️":"o button кнопка blood кровь type тип знаки","🆗":"ok окей хорошо button кнопка знаки","🅿️":"p button кнопка знаки","🆘":"sos button кнопка знаки","🆙":"up вверх button кнопка знаки","🆚":"vs против button кнопка знаки","🈁":"japanese японский here здесь button кнопка koko знаки","🈂️":"japanese японский service сервис charge плата button кнопка знаки","🈷️":"japanese японский monthly ежемесячно amount сумма button кнопка знаки","🈶":"japanese японский not не free бесплатно charge плата button кнопка u6709 знаки","🈯":"japanese японский reserved забронировано button кнопка u6307 знаки","🉐":"japanese японский bargain скидка button кнопка ideograph иероглиф advantage знаки","🈹":"japanese японский discount скидка button кнопка u5272 знаки","🈚":"japanese японский free бесплатно charge плата button кнопка u7121 знаки","🈲":"japanese японский prohibited запрещено button кнопка u7981 знаки","🉑":"japanese японский acceptable допустимо button кнопка accept принять знаки","🈸":"japanese японский application заявка button кнопка u7533 знаки","🈴":"japanese японский passing сдано grade оценка button кнопка u5408 знаки","🈳":"japanese японский vacancy вакансия button кнопка u7a7a знаки","㊗️":"japanese японский congratulations поздравляю button кнопка знаки","㊙️":"japanese японский secret секрет button кнопка знаки","🈺":"japanese японский open открытый business бизнес button кнопка u55b6 знаки","🈵":"japanese японский no нет запрещено vacancy вакансия button кнопка u6e80 знаки","🔴":"red красный circle круг знаки","🟠":"orange оранжевый апельсин circle круг знаки","🟡":"yellow желтый circle круг знаки","🟢":"green зеленый circle круг знаки","🔵":"blue синий голубой circle круг large большой знаки","🟣":"purple фиолетовый circle круг знаки","🟤":"brown коричневый circle круг знаки","⚫":"black черный circle круг знаки","⚪":"white белый circle круг знаки","🟥":"red красный square квадрат знаки","🟧":"orange оранжевый апельсин square квадрат знаки","🟨":"yellow желтый square квадрат знаки","🟩":"green зеленый square квадрат знаки","🟦":"blue синий голубой square квадрат знаки","🟪":"purple фиолетовый square квадрат знаки","🟫":"brown коричневый square квадрат знаки","⬛":"black черный large большой square квадрат знаки","⬜":"white белый large большой square квадрат знаки","◼️":"black черный medium средняя square квадрат знаки","◻️":"white белый medium средняя square квадрат знаки","◾":"black черный medium средняя small маленький square квадрат знаки","◽":"white белый medium средняя small маленький square квадрат знаки","▪️":"black черный small маленький square квадрат знаки","▫️":"white белый small маленький square квадрат знаки","🔶":"large большой orange оранжевый апельсин diamond бубны знаки","🔷":"large большой blue синий голубой diamond бубны знаки","🔸":"small маленький orange оранжевый апельсин diamond бубны знаки","🔹":"small маленький blue синий голубой diamond бубны знаки","🔺":"red красный triangle треугольник pointed заостренный up вверх small маленький знаки","🔻":"red красный triangle треугольник pointed заостренный down вниз small маленький знаки","💠":"diamond бубны dot точка shape фигура inside внутри знаки","🔘":"radio радио button кнопка знаки","🔳":"white белый square квадрат button кнопка знаки","🔲":"black черный square квадрат button кнопка знаки","🏁":"checkered клетчатый flag флаг chequered знаки","🚩":"triangular треугольная flag флаг post почта знаки","🎌":"crossed скрещенные flags флаги знаки","🏴":"black черный flag флаг знаки","🏳️":"white белый flag флаг знаки","🏳️‍🌈":"rainbow радуга flag флаг знаки","🏳️‍⚧️":"transgender трансгендер flag флаг знаки","🏴‍☠️":"pirate пират flag флаг знаки","🇷🇺":"флаг россия рф flag russia ru","🇦🇨":"флаг о в вознесения ascension island flag","🇦🇩":"флаг андорра andorra flag","🇦🇪":"флаг оаэ эмираты flag united arab emirates","🇦🇫":"флаг афганистан afghanistan flag","🇦🇬":"флаг антигуа и барбуда antigua barbuda flag","🇦🇮":"флаг ангилья anguilla flag","🇦🇱":"флаг албания albania flag","🇦🇲":"флаг армения armenia flag","🇦🇴":"флаг ангола angola flag","🇦🇶":"флаг антарктида antarctica flag","🇦🇷":"флаг аргентина argentina flag","🇦🇸":"флаг американское самоа american samoa flag","🇦🇹":"флаг австрия austria flag","🇦🇺":"флаг австралия australia flag","🇦🇼":"флаг аруба aruba flag","🇦🇽":"флаг аландские о ва aland islands flag land","🇦🇿":"флаг азербайджан azerbaijan flag","🇧🇦":"флаг босния и герцеговина bosnia herzegovina flag","🇧🇧":"флаг барбадос barbados flag","🇧🇩":"флаг бангладеш bangladesh flag","🇧🇪":"флаг бельгия belgium flag","🇧🇫":"флаг буркина фасо burkina faso flag","🇧🇬":"флаг болгария bulgaria flag","🇧🇭":"флаг бахрейн bahrain flag","🇧🇮":"флаг бурунди burundi flag","🇧🇯":"флаг бенин benin flag","🇧🇱":"флаг сен бартелеми flag st barth lemy barthelemy","🇧🇲":"флаг бермудские о ва bermuda flag","🇧🇳":"флаг бруней brunei flag","🇧🇴":"флаг боливия bolivia flag","🇧🇶":"флаг бонэйр синт эстатиус и саба caribbean netherlands flag","🇧🇷":"флаг бразилия brazil flag","🇧🇸":"флаг багамы bahamas flag","🇧🇹":"флаг бутан bhutan flag","🇧🇻":"флаг о в буве bouvet island flag","🇧🇼":"флаг ботсвана botswana flag","🇧🇾":"флаг беларусь белоруссия belarus flag","🇧🇿":"флаг белиз belize flag","🇨🇦":"флаг канада canada flag","🇨🇨":"флаг кокосовые о ва cocos islands flag keeling","🇨🇩":"флаг конго киншаса congo kinshasa flag","🇨🇫":"флаг центрально африканская республика central african republic flag","🇨🇬":"флаг конго браззавиль congo brazzaville flag","🇨🇭":"флаг швейцария flag switzerland","🇨🇮":"флаг кот д ивуар cote divoire flag c te d ivoire","🇨🇰":"флаг о ва кука cook islands flag","🇨🇱":"флаг чили chile flag","🇨🇲":"флаг камерун cameroon flag","🇨🇳":"флаг китай cn flag china","🇨🇴":"флаг колумбия colombia flag","🇨🇵":"флаг о в клиппертон clipperton island flag","🇨🇷":"флаг коста рика costa rica flag","🇨🇺":"флаг куба cuba flag","🇨🇻":"флаг кабо верде cape verde flag","🇨🇼":"флаг кюрасао curacao flag cura ao","🇨🇽":"флаг о в рождества christmas island flag","🇨🇾":"флаг кипр cyprus flag","🇨🇿":"флаг чехия czech republic flag czechia","🇩🇪":"флаг германия немцы flag germany","🇩🇬":"флаг диего гарсия diego garcia flag","🇩🇯":"флаг джибути djibouti flag","🇩🇰":"флаг дания denmark flag","🇩🇲":"флаг доминика dominica flag","🇩🇴":"флаг доминиканская республика dominican republic flag","🇩🇿":"флаг алжир algeria flag","🇪🇦":"флаг сеута и мелилья ceuta melilla flag","🇪🇨":"флаг эквадор ecuador flag","🇪🇪":"флаг эстония estonia flag","🇪🇬":"флаг египет egypt flag","🇪🇭":"флаг западная сахара flag western sahara","🇪🇷":"флаг эритрея eritrea flag","🇪🇸":"флаг испания es flag spain","🇪🇹":"флаг эфиопия ethiopia flag","🇪🇺":"флаг европейский союз eu european union flag","🇫🇮":"флаг финляндия finland flag","🇫🇯":"флаг фиджи fiji flag","🇫🇰":"флаг фолклендские о ва falkland islands flag","🇫🇲":"флаг федеративные штаты микронезии flag micronesia","🇫🇴":"флаг фарерские о ва faroe islands flag","🇫🇷":"флаг франция flag france fr","🇬🇦":"флаг габон flag gabon","🇬🇧":"флаг великобритания англия британия flag united kingdom gb uk","🇬🇩":"флаг гренада flag grenada","🇬🇪":"флаг грузия flag georgia","🇬🇫":"флаг французская гвиана flag french guiana","🇬🇬":"флаг гернси flag guernsey","🇬🇭":"флаг гана flag ghana","🇬🇮":"флаг гибралтар flag gibraltar","🇬🇱":"флаг гренландия flag greenland","🇬🇲":"флаг гамбия flag gambia","🇬🇳":"флаг гвинея flag guinea","🇬🇵":"флаг гваделупа flag guadeloupe","🇬🇶":"флаг экваториальная гвинея equatorial guinea flag","🇬🇷":"флаг греция flag greece","🇬🇸":"флаг южная георгия и южные сандвичевы о ва flag south georgia sandwich islands","🇬🇹":"флаг гватемала flag guatemala","🇬🇺":"флаг гуам flag guam","🇬🇼":"флаг гвинея бисау flag guinea bissau","🇬🇾":"флаг гайана flag guyana","🇭🇰":"флаг гонконг сар flag hong kong sar china","🇭🇲":"флаг о ва херд и макдональд flag heard mcdonald islands","🇭🇳":"флаг гондурас flag honduras","🇭🇷":"флаг хорватия croatia flag","🇭🇹":"флаг гаити flag haiti","🇭🇺":"флаг венгрия flag hungary","🇮🇨":"флаг канарские о ва canary islands flag","🇮🇩":"флаг индонезия flag indonesia","🇮🇪":"флаг ирландия flag ireland","🇮🇱":"флаг израиль flag israel","🇮🇲":"флаг о в мэн flag isle man","🇮🇳":"флаг индия flag india","🇮🇴":"флаг британская территория в индийском океане british indian ocean territory flag","🇮🇶":"флаг ирак flag iraq","🇮🇷":"флаг иран flag iran","🇮🇸":"флаг исландия flag iceland","🇮🇹":"флаг италия flag italy it","🇯🇪":"флаг джерси flag jersey","🇯🇲":"флаг ямайка flag jamaica","🇯🇴":"флаг иордания flag jordan","🇯🇵":"флаг япония flag japan jp","🇰🇪":"флаг кения flag kenya","🇰🇬":"флаг киргизия flag kyrgyzstan","🇰🇭":"флаг камбоджа cambodia flag","🇰🇮":"флаг кирибати flag kiribati","🇰🇲":"флаг коморы comoros flag","🇰🇳":"флаг сент китс и невис flag st kitts nevis","🇰🇵":"флаг кндр корея северная flag north korea","🇰🇷":"флаг республика корея южная flag south korea kr","🇰🇼":"флаг кувейт flag kuwait","🇰🇾":"флаг о ва кайман cayman islands flag","🇰🇿":"флаг казахстан flag kazakhstan","🇱🇦":"флаг лаос flag laos","🇱🇧":"флаг ливан flag lebanon","🇱🇨":"флаг сент люсия flag st lucia","🇱🇮":"флаг лихтенштейн flag liechtenstein","🇱🇰":"флаг шри ланка flag sri lanka","🇱🇷":"флаг либерия flag liberia","🇱🇸":"флаг лесото flag lesotho","🇱🇹":"флаг литва flag lithuania","🇱🇺":"флаг люксембург flag luxembourg","🇱🇻":"флаг латвия flag latvia","🇱🇾":"флаг ливия flag libya","🇲🇦":"флаг марокко flag morocco","🇲🇨":"флаг монако flag monaco","🇲🇩":"флаг молдова flag moldova","🇲🇪":"флаг черногория flag montenegro","🇲🇫":"флаг сен мартен flag st martin","🇲🇬":"флаг мадагаскар flag madagascar","🇲🇭":"флаг маршалловы о ва flag marshall islands","🇲🇰":"флаг северная македония flag north macedonia","🇲🇱":"флаг мали flag mali","🇲🇲":"флаг мьянма бирма flag myanmar burma","🇲🇳":"флаг монголия flag mongolia","🇲🇴":"флаг макао сар flag macao sar china macau","🇲🇵":"флаг северные марианские о ва flag northern mariana islands","🇲🇶":"флаг мартиника flag martinique","🇲🇷":"флаг мавритания flag mauritania","🇲🇸":"флаг монтсеррат flag montserrat","🇲🇹":"флаг мальта flag malta","🇲🇺":"флаг маврикий flag mauritius","🇲🇻":"флаг мальдивы flag maldives","🇲🇼":"флаг малави flag malawi","🇲🇽":"флаг мексика flag mexico","🇲🇾":"флаг малайзия flag malaysia","🇲🇿":"флаг мозамбик flag mozambique","🇳🇦":"флаг намибия flag namibia","🇳🇨":"флаг новая каледония flag new caledonia","🇳🇪":"флаг нигер flag niger","🇳🇫":"флаг о в норфолк flag norfolk island","🇳🇬":"флаг нигерия flag nigeria","🇳🇮":"флаг никарагуа flag nicaragua","🇳🇱":"флаг нидерланды flag netherlands","🇳🇴":"флаг норвегия flag norway","🇳🇵":"флаг непал flag nepal","🇳🇷":"флаг науру flag nauru","🇳🇺":"флаг ниуэ flag niue","🇳🇿":"флаг новая зеландия flag new zealand","🇴🇲":"флаг оман flag oman","🇵🇦":"флаг панама flag panama","🇵🇪":"флаг перу flag peru","🇵🇫":"флаг французская полинезия flag french polynesia","🇵🇬":"флаг папуа новая гвинея flag papua new guinea","🇵🇭":"флаг филиппины flag philippines","🇵🇰":"флаг пакистан flag pakistan","🇵🇱":"флаг польша flag poland","🇵🇲":"флаг сен пьер и микелон flag st pierre miquelon","🇵🇳":"флаг о ва питкэрн flag pitcairn islands","🇵🇷":"флаг пуэрто рико flag puerto rico","🇵🇸":"флаг палестинские территории flag palestinian territories","🇵🇹":"флаг португалия flag portugal","🇵🇼":"флаг палау flag palau","🇵🇾":"флаг парагвай flag paraguay","🇶🇦":"флаг катар flag qatar","🇷🇪":"флаг реюньон flag r union reunion","🇷🇴":"флаг румыния flag romania","🇷🇸":"флаг сербия flag serbia","🇷🇼":"флаг руанда flag rwanda","🇸🇦":"флаг саудовская аравия flag saudi arabia","🇸🇧":"флаг соломоновы о ва flag solomon islands","🇸🇨":"флаг сейшельские о ва flag seychelles","🇸🇩":"флаг судан flag sudan","🇸🇪":"флаг швеция flag sweden","🇸🇬":"флаг сингапур flag singapore","🇸🇭":"флаг о в св елены flag st helena","🇸🇮":"флаг словения flag slovenia","🇸🇯":"флаг шпицберген и ян майен flag svalbard jan mayen","🇸🇰":"флаг словакия flag slovakia","🇸🇱":"флаг сьерра леоне flag sierra leone","🇸🇲":"флаг сан марино flag san marino","🇸🇳":"флаг сенегал flag senegal","🇸🇴":"флаг сомали flag somalia","🇸🇷":"флаг суринам flag suriname","🇸🇸":"флаг южный судан flag south sudan","🇸🇹":"флаг сан томе и принсипи flag s o tom pr ncipe sao tome principe","🇸🇻":"флаг сальвадор el salvador flag","🇸🇽":"флаг синт мартен flag sint maarten","🇸🇾":"флаг сирия flag syria","🇸🇿":"флаг эсватини flag eswatini swaziland","🇹🇦":"флаг тристан да кунья flag tristan da cunha","🇹🇨":"флаг теркс и кайкос flag turks caicos islands","🇹🇩":"флаг чад chad flag","🇹🇫":"флаг французские южные территории flag french southern territories","🇹🇬":"флаг того flag togo","🇹🇭":"флаг таиланд flag thailand","🇹🇯":"флаг таджикистан flag tajikistan","🇹🇰":"флаг токелау flag tokelau","🇹🇱":"флаг восточный тимор flag timor leste","🇹🇲":"флаг туркменистан flag turkmenistan","🇹🇳":"флаг тунис flag tunisia","🇹🇴":"флаг тонга flag tonga","🇹🇷":"флаг турция flag turkey tr","🇹🇹":"флаг тринидад и тобаго flag trinidad tobago","🇹🇻":"флаг тувалу flag tuvalu","🇹🇼":"флаг тайвань flag taiwan","🇹🇿":"флаг танзания flag tanzania","🇺🇦":"флаг украина flag ukraine","🇺🇬":"флаг уганда flag uganda","🇺🇲":"флаг внешние малые о ва сша flag u s outlying islands us","🇺🇳":"флаг организация объединенных наций flag united nations","🇺🇸":"флаг соединенные штаты сша америка flag united states us","🇺🇾":"флаг уругвай flag uruguay","🇺🇿":"флаг узбекистан flag uzbekistan","🇻🇦":"флаг ватикан flag vatican city","🇻🇨":"флаг сент винсент и гренадины flag st vincent grenadines","🇻🇪":"флаг венесуэла flag venezuela","🇻🇬":"флаг виргинские о ва великобритания british virgin islands flag","🇻🇮":"флаг виргинские о ва сша flag u s virgin islands us","🇻🇳":"флаг вьетнам flag vietnam","🇻🇺":"флаг вануату flag vanuatu","🇼🇫":"флаг уоллис и футуна flag wallis futuna","🇼🇸":"флаг самоа flag samoa","🇽🇰":"флаг косово flag kosovo","🇾🇪":"флаг йемен flag yemen","🇾🇹":"флаг майотта flag mayotte","🇿🇦":"флаг южно африканская республика flag south africa","🇿🇲":"флаг замбия flag zambia","🇿🇼":"флаг зимбабве flag zimbabwe","🏴󠁧󠁢󠁥󠁮󠁧󠁿":"england англия flag флаг флаги","🏴󠁧󠁢󠁳󠁣󠁴󠁿":"flag флаг scotland шотландия флаги","🏴󠁧󠁢󠁷󠁬󠁳󠁿":"flag флаг wales уэльс флаги"};
+const POPULAR=['😂','❤️','👍','🙏','😍','🔥','😭','🥰','😊','🤣','😘','👏','🎉','🤔','😉','💔'];
+let eIndex=null;
+const norm1=t=>t.toLowerCase().replace(/ё/g,'е');
+const cp=(a,b)=>{let i=0;while(i<a.length&&i<b.length&&a[i]===b[i])i++;return i};
+function eMatch(t,words){
+  let best=9;
+  for(const w of words){
+    if(w===t)return 0;
+    if(w.startsWith(t))best=Math.min(best,1);
+    else if(t.length>=5&&w.length>=5&&cp(t,w)>=Math.max(4,Math.min(t.length,w.length)-2))best=Math.min(best,2);
+  }
+  return best;
+}
+function eFind(q){
+  if(!eIndex)eIndex=Object.keys(EKW).map((e,i)=>[e,EKW[e].split(' '),i]);
+  const toks=norm1(q).split(/\s+/).filter(Boolean);
+  if(!toks.length)return POPULAR;
+  const direct=eIndex.filter(x=>x[0]===q||x[0].replace(/\uFE0F/g,'')===q).map(x=>x[0]);
+  const res=[];
+  for(const [e,words,i] of eIndex){
+    let sc=0;
+    for(const t of toks){const m=eMatch(t,words);if(m===9){sc=-1;break}sc+=m}
+    if(sc>=0)res.push([sc,i,e]);
+  }
+  res.sort((a,b)=>a[0]-b[0]||a[1]-b[1]);
+  return [...new Set([...direct,...res.map(x=>x[2])])].slice(0,80);
+}
+function eqAdd(t){
+  eq=(eq+t.normalize('NFKD').replace(/[\u0300-\u036f]/g,'')).slice(0,40);
+  curWord='';drawEs();
+}
+function exitEsearch(toEmoji){
+  esearch=false;eq='';sugClear();
+  if(toEmoji){page='emoji'}
+  render();
+}
+function drawEs(){
+  const e=$('sug');e.textContent='';e.classList.add('on','es');$('bar').style.visibility='hidden';
+  const q=el('div',null,'eq'+(eq?'':' ph'));q.appendChild(el('span','🔍 '+(eq?eq.slice(-14):'Напишите слово')));
+  const rs=el('div',null,'er'),list=eFind(eq);
+  if(!list.length)rs.appendChild(el('span','Ничего не найдено','none'));
+  list.forEach(em=>{const b=el('button',em);b.onclick=()=>{buzz();tick(0);typing=true;commitField(em);typing=false};rs.appendChild(b)});
+  const x=el('button','✕','eclose');x.onclick=()=>{buzz();exitEsearch(true)};
+  e.append(q,rs,x);
+}
+
+/* ---------- подсказки слов ---------- */
+const WORDS={ru:["и", "в", "не", "на", "я", "быть", "он", "с", "что", "а", "по", "это", "она", "этот", "к", "но", "они", "мы", "как", "из", "у", "который", "то", "за", "свой", "весь", "год", "от", "так", "о", "для", "ты", "же", "все", "тот", "мочь", "вы", "человек", "такой", "его", "только", "или", "ещё", "бы", "себя", "один", "уже", "до", "время", "если", "сам", "когда", "другой", "вот", "говорить", "наш", "мой", "знать", "стать", "при", "чтобы", "дело", "жизнь", "кто", "первый", "очень", "два", "день", "её", "новый", "рука", "даже", "во", "со", "раз", "где", "там", "под", "можно", "ну", "какой", "после", "их", "работа", "без", "самый", "потом", "надо", "хотеть", "ли", "слово", "идти", "большой", "должен", "место", "имя", "несколько", "ничего", "привет", "здравствуйте", "пока", "спасибо", "пожалуйста", "хорошо", "плохо", "давай", "давайте", "можешь", "можете", "сегодня", "завтра", "вчера", "сейчас", "потому", "почему", "поэтому", "которая", "которое", "которые", "конечно", "наверное", "может", "будет", "была", "были", "было", "есть", "нет", "да", "нужно", "нужна", "нужен", "могу", "хочу", "хотел", "хотела", "знаю", "думаю", "понял", "поняла", "сказал", "сказала", "сделал", "сделала", "скажи", "скажите", "смотри", "посмотри", "напиши", "напишу", "позвони", "позвоню", "приходи", "приду", "пришёл", "пришла", "иду", "еду", "дома", "домой", "работе", "работу", "школа", "школе", "учиться", "учёба", "друг", "друзья", "подруга", "девушка", "парень", "мама", "папа", "брат", "сестра", "семья", "ребёнок", "дети", "любовь", "люблю", "скучаю", "целую", "обнимаю", "добрый", "вечер", "утро", "ночь", "доброе", "утра", "вечера", "ночи", "через", "перед", "между", "около", "вокруг", "против", "вместо", "кроме", "также", "тоже", "слишком", "совсем", "почти", "всегда", "никогда", "иногда", "часто", "редко", "снова", "опять", "тогда", "здесь", "туда", "оттуда", "сюда", "отсюда", "везде", "нигде", "куда", "откуда", "зачем", "сколько", "какая", "какие", "какое", "какого", "каким", "чего", "чему", "чем", "кого", "кому", "комуто", "тебя", "тебе", "тобой", "меня", "мне", "мной", "нас", "нам", "нами", "вас", "вам", "вами", "него", "ему", "ним", "неё", "ней", "них", "им", "ними", "нашей", "нашего", "вашего", "твой", "твоя", "твоё", "твои", "моя", "моё", "мои", "свои", "своя", "своё", "деньги", "денег", "рубль", "рублей", "цена", "стоит", "купить", "купил", "продать", "оплата", "оплатил", "заказ", "заказать", "доставка", "адрес", "телефон", "номер", "сообщение", "сообщения", "написать", "ответить", "ответ", "вопрос", "вопросы", "проблема", "проблемы", "решение", "решить", "помощь", "помочь", "помогите", "извините", "извини", "прости", "простите", "ладно", "окей", "отлично", "супер", "класс", "круто", "нормально", "неплохо", "ужасно", "странно", "интересно", "смешно", "грустно", "весело", "страшно", "жаль", "рад", "рада", "готов", "готова", "согласен", "согласна", "уверен", "уверена", "понятно", "ясно", "точно", "верно", "правильно", "неправильно", "возможно", "невозможно", "важно", "нельзя", "надеюсь", "верю", "хотелось", "получится", "получилось", "встретиться", "встреча", "увидимся", "увидеться", "созвониться", "позже", "скоро", "сразу", "быстро", "медленно", "долго", "недолго", "вместе", "отдельно", "просто", "сложно", "легко", "трудно", "будьте", "будешь", "будете", "будем"],en:["the", "be", "to", "of", "and", "a", "in", "that", "have", "i", "it", "for", "not", "on", "with", "he", "as", "you", "do", "at", "this", "but", "his", "by", "from", "they", "we", "say", "her", "she", "or", "an", "will", "my", "one", "all", "would", "there", "their", "what", "so", "up", "out", "if", "about", "who", "get", "which", "go", "me", "when", "make", "can", "like", "time", "no", "just", "him", "know", "take", "people", "into", "year", "your", "good", "some", "could", "them", "see", "other", "than", "then", "now", "look", "only", "come", "its", "over", "think", "also", "back", "after", "use", "two", "how", "our", "work", "first", "well", "way", "even", "new", "want", "because", "any", "these", "give", "day", "most", "us", "is", "are", "was", "were", "been", "has", "had", "did", "said", "am", "im", "ill", "ive", "dont", "cant", "wont", "didnt", "doesnt", "isnt", "wasnt", "arent", "hello", "hi", "hey", "thanks", "thank", "please", "sorry", "okay", "ok", "yes", "yeah", "maybe", "sure", "great", "nice", "cool", "awesome", "today", "tomorrow", "yesterday", "tonight", "morning", "evening", "night", "soon", "later", "again", "always", "never", "often", "really", "very", "much", "more", "many", "each", "every", "before", "between", "through", "during", "without", "within", "against", "around", "another", "something", "nothing", "everything", "anything", "someone", "everyone", "anyone", "somewhere", "everywhere", "where", "why", "whose", "whom", "while", "whether", "although", "though", "unless", "until", "since", "however", "therefore", "message", "messages", "call", "phone", "number", "address", "email", "send", "sent", "write", "wrote", "read", "reading", "talk", "talking", "speak", "meeting", "meet", "weekend", "monday", "tuesday", "wednesday", "thursday", "friday", "saturday", "sunday", "january", "february", "march", "april", "may", "june", "july", "august", "september", "october", "november", "december", "love", "need", "help", "feel", "believe", "hope", "wish", "wait", "waiting", "going", "gonna", "wanna", "gotta", "came", "coming", "saw", "seen", "looked", "looking", "find", "found", "keep", "kept", "tell", "told", "ask", "asked", "try", "tried", "worked", "working", "play", "played", "playing", "eat", "ate", "drink", "drank", "sleep", "slept", "home", "house", "school", "office", "street", "city", "country", "world", "family", "friend", "friends", "mother", "father", "brother", "sister", "child", "children", "man", "woman", "boy", "girl", "life", "money", "price", "pay", "paid", "buy", "bought", "sell", "sold", "order", "delivery", "problem", "question", "answer", "reason", "idea", "thing", "things", "place", "point", "part", "group", "system", "program", "company", "government", "right", "left", "high", "low", "long", "short", "big", "small", "large", "little", "old", "young", "early", "late", "important", "possible", "different", "same", "next", "last", "best", "better", "worse", "worst"]};
+let learned=load('learned',{});if(Array.isArray(learned))learned={};
+let learnDirty=0;
+function learn(w){
+  if(!opt.suggest||!w||w.length<3||secure||!/^\p{L}+$/u.test(w))return;
+  learned[w]=(learned[w]||0)+1;
+  if(++learnDirty>=8){learnDirty=0;learnSave()}
+}
+function learnSave(){
+  const ks=Object.keys(learned);
+  if(ks.length>3000){ks.sort((a,b)=>learned[a]-learned[b]).slice(0,ks.length-2500).forEach(k=>delete learned[k])}
+  store('learned',JSON.stringify(learned));
+}
+addEventListener('pagehide',()=>{if(learnDirty){learnDirty=0;learnSave()}});
+function trackWord(c){
+  if(/\p{L}/u.test(c)){if(!curWord)wordCap=shift>0;curWord+=c.toLowerCase()}
+  else{learn(curWord);curWord=''}
+  suggest();
+}
+function suggestFor(w){
+  const cyr=/[а-яё]/.test(w),list=cyr?WORDS.ru:WORDS.en,res=[];
+  const mine=Object.keys(learned).filter(k=>k.startsWith(w)&&k!==w&&(/[а-яё]/.test(k)===cyr)).sort((a,b)=>learned[b]-learned[a]);
+  for(const k of mine){if(res.length<3)res.push(k)}
+  for(const k of list){if(res.length>=3)break;if(k.startsWith(w)&&k!==w&&!res.includes(k))res.push(k)}
+  return res;
+}
+function suggest(){
+  if(!opt.suggest||secure||esearch||font!==0||page!=='abc'||!curWord){if(sugList.length){sugList=[];drawSug()}return}
+  const r=suggestFor(curWord).map(x=>wordCap?x[0].toUpperCase()+x.slice(1):x);
+  if(r.join()!==sugList.join()){sugList=r;drawSug()}
+}
+function sugClear(){curWord='';if(sugList.length){sugList=[];drawSug()}}
+function drawSug(){
+  if(esearch){drawEs();return}
+  const e=$('sug');e.textContent='';e.classList.remove('es');e.classList.toggle('on',sugList.length>0);$('bar').style.visibility=sugList.length?'hidden':'';
+  sugList.forEach((w,i)=>{
+    const b=el('button',w,i===0?'first':'');
+    b.onpointerdown=ev=>{ev.preventDefault();buzz();tick(0);acceptSug(w)};
+    e.appendChild(b);
+  });
+}
+function acceptSug(w){
+  // в приложении сверяем слово перед курсором: если курсор переехал, ничего не заменяем
+  let real=curWord;
+  if(native&&native.wordBefore){real=native.wordBefore().toLowerCase();if(real!==curWord){curWord=real;suggest();return}}
+  const len=curWord.length;
+  learn(w.toLowerCase());
+  replaceLast('x'.repeat(len),w+' ');
+  curWord='';sugList=[];drawSug();
+  afterLetter=true;letterBeforeSpace=true;lastSpace=Date.now();
+  if(!native)demoCaps();
+}
+
+function keyText(c,letter){
+  const u=shift?c.toUpperCase():c, f=FONTS[font];
+  return letter&&!f[3]&&[...f[1]('a')].length===1?f[1](u):u;
+}
+// обновляет подписи без перерисовки, чтобы не сбивать удерживаемые клавиши
+function applyShift(){
+  document.querySelectorAll('[data-c]').forEach(s=>s.textContent=keyText(s.dataset.c,page==='abc'));
+  const b=$('shift');if(b){b.classList.toggle('on',shift>0);b.classList.toggle('lock',shift===2)}
+}
+let lastSpace=0, afterLetter=false, letterBeforeSpace=false;
+function space(){
+  if(esearch){eqAdd(' ');return}
+  learn(curWord);sugClear();
+  const n=Date.now();
+  if(opt.dblspace&&letterBeforeSpace&&n-lastSpace<450){replaceLast(' ','. ');lastSpace=0;letterBeforeSpace=false;return}
+  commit(' ');letterBeforeSpace=afterLetter;afterLetter=false;lastSpace=n;
+}
+function type(c){
+  const t=FONTS[font][1](shift?c.toUpperCase():c);
+  afterLetter=/\p{L}/u.test(c);lastSpace=0;
+  typing=true;commit(t);typing=false;trackWord(c);
+  if(shift===1&&!native){demoCaps()}
+  else if(shift===1){shift=0;applyShift()}
+  return t;
+}
+
+function el(tag,text,cls){const e=document.createElement(tag);if(text!=null)e.textContent=text;if(cls)e.className=cls;return e}
+
+// Буква печатается в момент касания. Если клавишу удержать, она заменяется символом по зажатию,
+// а точка открывает панель символов: палец можно сдвинуть на нужный и отпустить.
+function makePanel(b,items){
+  const p=el('div',null,'panel');
+  items.forEach(c=>p.appendChild(el('div',c||'')));
+  document.body.appendChild(p);
+  const r=b.getBoundingClientRect(),w=p.offsetWidth,h=p.offsetHeight;
+  p.style.left=Math.max(4,Math.min(innerWidth-w-4,r.right+r.width*.3-w))+'px';
+  p.style.top=Math.max(2,r.top-h-8)+'px';
+  return p;
+}
+function key(label,press,{cls='',hold,alt,panel,hint,repeat,icon,w,char,instant,snd=0}={}){
+  const b=el('button',null,'k '+cls), s=el('span');
+  if(icon)s.innerHTML=ICON[icon];else s.textContent=label;
+  b.appendChild(s);
+  if(w)b.style.flexGrow=w;
+  if(hint)b.appendChild(el('small',hint));
+  let t,iv,armed=false,bubble=null,pn=null,items=[],sel=-1,lt=null;
+  const drop=()=>{if(bubble){const p=bubble;bubble=null;setTimeout(()=>p.remove(),70)}};
+  const release=()=>{clearTimeout(t);clearInterval(iv);if(lt){lift(lt);lt=null}drop()};
+  const closePanel=()=>{if(pn){pn.remove();pn=null}};
+  const track=e=>{sel=-1;
+    [...pn.children].forEach((d,i)=>{const r=d.getBoundingClientRect();
+      const hit=!!items[i]&&e.clientX>=r.left-6&&e.clientX<=r.right+6&&e.clientY>=r.top-6&&e.clientY<=r.bottom+6;
+      d.classList.toggle('on',hit);if(hit)sel=i})};
+  // Если у клавиши есть символ по зажатию, буква печатается при отпускании, а при удержании сразу печатается символ.
+  b.onpointerdown=e=>{e.preventDefault();
+    if(lt)release();
+    lt=light(b);buzz();tick(snd);
+    if(char&&opt.pop&&!secure)bubble=popup(b,lt.r);
+    if(repeat){press();t=setTimeout(()=>iv=setInterval(press,60),350)}
+    else if(panel){armed=true;
+      t=setTimeout(()=>{armed=false;items=panel();drop();try{b.setPointerCapture(e.pointerId)}catch(x){}
+        pn=makePanel(b,items);sel=-1;buzz()},opt.holdms)}
+    else if(alt){armed=true;
+      t=setTimeout(()=>{armed=false;const n=FONTS[font][1](shift>0?alt.toUpperCase():alt);
+        if(bubble)bubble.textContent=n;type(alt);buzz()},opt.holdms)}
+    else if(hold){armed=true;t=setTimeout(()=>{armed=false;hold()},opt.holdms)}
+    else if(char||instant)press();
+    else armed=true};
+  b.onpointermove=e=>{if(pn)track(e)};
+  b.onpointerup=()=>{
+    if(pn){const c=sel>=0?items[sel]:null;closePanel();release();
+      if(c==='✎'){page='holds';holdDot=true;render()}else if(c)type(c);else press();return}
+    if(armed){armed=false;press()}release()};
+  b.onpointercancel=()=>{closePanel();armed=false;release()};
+  b.onpointerleave=()=>{if(pn)return;armed=false;release()};
+  b.oncontextmenu=e=>e.preventDefault();
+  return b;
+}
+function go(p){page=page===p?'abc':p;render()}
+
+// ---- плитки верхней панели ----
+const TILES={
+ emoji:{t:'Эмодзи',icon:'emoji',fn:()=>go('emoji'),on:()=>page==='emoji'},
+ paste:{t:'Буфер обмена',icon:'paste',fn:()=>{clipSync();go('clip')},on:()=>page==='clip'},
+ fonts:{t:'Шрифты',icon:'Aa',fn:()=>go('font'),on:()=>page==='font'},
+ symbols:{t:'Символы',icon:'sym',fn:()=>go('sym'),on:()=>page==='sym'},
+ tr:{t:'Переводчик',icon:'tr',fn:()=>go('tr'),on:()=>page==='tr'},
+ mic:{t:'Голосовой ввод',icon:'mic',fn:()=>voice(),on:()=>listening},
+ search:{t:'Поиск',icon:'search',fn:()=>go('search'),on:()=>page==='search'},
+ pass:{t:'Glyph Pass',icon:'key',fn:()=>go('pass'),on:()=>page==='pass'},
+
+ settings:{t:'Настройки',icon:'gear',fn:()=>go('settings'),on:()=>['settings','holds','tiles'].includes(page)},
+ theme:{t:'Тема',icon:'theme',fn:()=>store('theme',root.classList.toggle('light')?'light':'dark')},
+ switch:{t:'Другая клавиатура',icon:'more',fn:()=>native.switchKeyboard(),native:true},
+};
+const TILE_DEF=['emoji','fonts','symbols','tr','mic','search','pass','paste','settings'].concat(native?['switch']:[]);
+let tiles=load('tiles',null);
+if(!Array.isArray(tiles))tiles=TILE_DEF.slice();
+tiles=tiles.filter(id=>TILES[id]&&(!TILES[id].native||native));
+if(!tiles.includes('settings'))tiles.push('settings');
+const saveTiles=()=>store('tiles',JSON.stringify(tiles));
+
+function renderBar(){
+  const bar=$('bar');bar.textContent='';bar.style.setProperty('--n',tiles.length);
+  tiles.forEach(id=>{
+    const t=TILES[id],b=el('button',null,t.on&&t.on()?'on':'');
+    b.dataset.id=id;b.title=t.t;b.setAttribute('aria-label',t.t);
+    if(ICON[t.icon])b.innerHTML=ICON[t.icon];else b.appendChild(el('b',t.icon));
+    b.onclick=t.fn;bar.appendChild(b);
+  });
+}
+
+// ---- поле пароля: подсказки над клавишами отключены ----
+let secure=false;
+function setSecure(v){secure=!!v}
+
+
+/* ---------- буфер обмена: история 40 и избранное 20 ---------- */
+const CLIP_H=40, CLIP_F=20;
+let clipH=[],clipF=[],clipTab=0,clipTimer=0;
+// В установленной клавиатуре история лежит в зашифрованном файле (Keystore), а не в localStorage
+(function(){
+  let d=null;
+  if(native&&native.clipLoad){try{const raw=native.clipLoad();if(raw)d=JSON.parse(raw)}catch(e){}}
+  if(d){clipH=d.h;clipF=d.f}else{clipH=load('clipH',[]);clipF=load('clipF',[])}
+  if(!Array.isArray(clipH))clipH=[];if(!Array.isArray(clipF))clipF=[];
+})();
+clipH=clipH.filter(x=>typeof x==='string').slice(0,CLIP_H);clipF=clipF.filter(x=>typeof x==='string').slice(0,CLIP_F);
+function clipFlush(){
+  clipTimer=0;
+  if(native&&native.clipSave){
+    let ok=false;try{ok=native.clipSave(JSON.stringify({h:clipH,f:clipF}))}catch(e){}
+    if(ok){try{localStorage.removeItem('clipH');localStorage.removeItem('clipF')}catch(e){}}
+    else flash('Не удалось сохранить историю буфера');
+  }else{store('clipH',JSON.stringify(clipH));store('clipF',JSON.stringify(clipF))}
+}
+const clipSave=()=>{if(!clipTimer)clipTimer=setTimeout(clipFlush,250)};
+addEventListener('pagehide',()=>{if(clipTimer){clearTimeout(clipTimer);clipFlush()}});
+if(native&&native.clipSave&&(clipH.length||clipF.length))clipSave(); // перенос старой истории в зашифрованное хранилище
+function clipAdd(t){
+  if(!opt.clipon||typeof t!=='string'||secure)return;
+  t=t.slice(0,3000);if(!t.trim())return;
+  if(clipH[0]===t)return;
+  const i=clipH.indexOf(t);if(i>=0)clipH.splice(i,1);
+  clipH.unshift(t);if(clipH.length>CLIP_H)clipH.length=CLIP_H;
+  clipSave();if(page==='clip'&&clipTab===0)render();
+}
+function clipSync(){if(native&&native.clipCurrent){try{const t=native.clipCurrent();if(t)clipAdd(t)}catch(e){}}}
+function buildClip(){
+  const box=el('div');box.id='clip';
+  const seg=el('div',null,'seg');
+  const t1=el('button','Буфер '+clipH.length+'/'+CLIP_H,clipTab===0?'on':''),t2=el('button','Избранное '+clipF.length+'/'+CLIP_F,clipTab===1?'on':'');
+  t1.onclick=()=>{clipTab=0;render()};t2.onclick=()=>{clipTab=1;render()};
+  const clr=el('button','Очистить');let armed=false,tm;
+  clr.onclick=()=>{
+    if(!armed){armed=true;clr.textContent='Точно?';tm=setTimeout(()=>{armed=false;clr.textContent='Очистить'},2500);return}
+    clearTimeout(tm);if(clipTab===0)clipH=[];else clipF=[];clipSave();render();
+  };
+  seg.append(t1,t2,clr);box.appendChild(seg);
+  const list=el('div',null,'tl'),items=clipTab?clipF:clipH;
+  if(!items.length)list.appendChild(el('div',clipTab?'Нажмите ☆ у скопированного текста, чтобы он остался здесь. Максимум '+CLIP_F+'.':(opt.clipon?'Скопированный текст появится здесь. Хранится последних '+CLIP_H+'.':'Запоминание буфера выключено в настройках.'),'empty'));
+  items.forEach(t=>{
+    const c=el('button',null,'cc');c.appendChild(el('span',t));
+    const fav=clipF.includes(t),pin=el('i',fav?'★':'☆','pin'+(fav?' on':'')),del=el('i','✕','del');
+    c.onclick=()=>{buzz();commit(t)};
+    pin.onclick=e=>{e.stopPropagation();
+      if(clipF.includes(t))clipF=clipF.filter(x=>x!==t);
+      else if(clipF.length>=CLIP_F){flash('Избранное заполнено: максимум '+CLIP_F);return}
+      else clipF.unshift(t);
+      clipSave();render()};
+    del.onclick=e=>{e.stopPropagation();if(clipTab===0)clipH=clipH.filter(x=>x!==t);else clipF=clipF.filter(x=>x!==t);clipSave();render()};
+    c.append(pin,del);list.appendChild(c);
+  });
+  box.appendChild(list);return box;
+}
+
+// ---- копирование символа ----
+function copyText(t){
+  if(native&&native.copy)native.copy(t);else if(navigator.clipboard)navigator.clipboard.writeText(t).catch(()=>{});
+  clipAdd(t);flash('Скопировано: '+t);
+}
+
+// ---- поиск ----
+const ENGINES=[['Google','https://www.google.com/search?q='],['Картинки','https://www.google.com/search?tbm=isch&q='],['YouTube','https://www.youtube.com/results?search_query='],['Карты','https://www.google.com/maps/search/'],['Яндекс','https://yandex.ru/search/?text=']];
+let engine=Math.min(+store('engine')||0,ENGINES.length-1);
+function openUrl(u){if(native&&native.openUrl)native.openUrl(u);else window.open(u,'_blank','noopener')}
+function buildSearch(){
+  const box=el('div');box.id='tr';
+  const q=fieldText().trim().slice(0,300);
+  const chips=el('div',null,'chips');chips.appendChild(el('b','Где'));
+  ENGINES.forEach(([n],i)=>{const b=el('button',n,i===engine?'sel':'');
+    b.onclick=()=>{engine=i;store('engine',i);[...chips.querySelectorAll('button')].forEach((x,j)=>x.classList.toggle('sel',j===i))};chips.appendChild(b)});
+  const qb=el('div',q||'Напечатайте запрос в поле или выделите текст',q?'box':'box dim');
+  const acts=el('div',null,'acts');
+  const back=el('button','‹','act'),go_=el('button','Искать','act go');
+  back.onclick=()=>{page='abc';render()};
+  go_.onclick=()=>{if(!q){flash('Сначала напечатайте запрос');return}openUrl(ENGINES[engine][1]+encodeURIComponent(q))};
+  acts.append(back,go_);box.append(chips,qb,acts);
+  return box;
+}
+
+// ---- Glyph Pass: пароли хранит и расшифровывает только приложение, сюда они не попадают ----
+function openPass(){page='pass';render()}
+let offerEl=null;
+function passOffer(label,login,update){
+  if(offerEl)offerEl.remove();
+  const o=el('div',null,'offer');o.id='offer';offerEl=o;
+  const t=el('div',null,'t');t.append(el('b',update?'Обновить пароль?':'Сохранить логин и пароль?'),el('small',(login?login+' · ':'')+label));
+  const answer=a=>{o.remove();offerEl=null;if(native&&native.passAnswer)native.passAnswer(a)};
+  const save=el('button',update?'Обновить':'Сохранить','go'),later=el('button','Позже'),never=el('button','Никогда');
+  never.title='Не предлагать для этого приложения';
+  save.onclick=()=>answer('save');later.onclick=()=>answer('later');never.onclick=()=>answer('never');
+  o.append(t,save,later,never);$('kb').appendChild(o);
+  setTimeout(()=>{if(offerEl===o){o.remove();offerEl=null}},25000);
+}
+function buildPass(){
+  const box=el('div');box.id='pass';
+  const seg=el('div',null,'seg');
+  const back=el('button','‹ Назад');back.onclick=()=>{page='abc';render()};seg.appendChild(back);box.appendChild(seg);
+  const note=t=>box.appendChild(el('div',t,'note'));
+  if(!native||!native.passStatus){note('Glyph Pass работает только в установленной клавиатуре на Android: пароли хранятся в зашифрованном хранилище устройства, а не на этой странице.');return box}
+  let st={};try{st=JSON.parse(native.passStatus())}catch(e){}
+  if(!st.secure){note('Чтобы пользоваться Glyph Pass, включите блокировку экрана (PIN, пароль, рисунок или отпечаток). Без неё пароли хранить небезопасно.');return box}
+  if(!st.unlocked){
+    note('Пароли заблокированы. Подтвердите, что это вы. Доступ сохранится по выбранному в настройках сроку (по умолчанию до выключения экрана).'+(st.count?'\nСохранено записей: '+st.count:''));
+    const b=el('button','Разблокировать','bigbtn');b.onclick=()=>native.passUnlock();box.appendChild(b);return box;
+  }
+  let items=[];try{items=JSON.parse(native.passList())}catch(e){}
+  if(!items.length){note('Пока ничего не сохранено. После ввода пароля клавиатура предложит сохранить логин и пароль.');return box}
+  const list=el('div',null,'tl');
+  items.forEach(it=>{
+    const row=el('div',null,'trow'),who=el('div',null,'who');
+    who.append(el('b',it.label||it.pkg),el('small',(it.here?'Это приложение · ':'Другое приложение · ')+(it.login||'без логина')));
+    const lg=el('button','Логин','pbtn'),pw=el('button','Пароль','pbtn'),del=el('button','✕','pbtn');
+    lg.onclick=()=>native.passFill(it.id,'login');
+    pw.onclick=()=>native.passFill(it.id,'password');
+    let armed=false,tm;
+    del.onclick=()=>{if(!armed){armed=true;del.classList.add('sure');del.textContent='Удалить?';tm=setTimeout(()=>{armed=false;del.classList.remove('sure');del.textContent='✕'},2500)}
+      else{clearTimeout(tm);native.passDelete(it.id);render()}};
+    if(!it.login)lg.disabled=true;
+    if(!it.here){lg.disabled=true;pw.disabled=true}
+    row.append(who,lg,pw,del);list.appendChild(row);
+  });
+  box.appendChild(list);
+  if(st.left)setTimeout(()=>{if(page==='pass')render()},st.left*1000+300);
+  return box;
+}
+
+// ---- голосовой ввод ----
+let listening=false, rec=null;
+function voiceState(on,msg){
+  listening=on;
+  const b=document.querySelector('#bar [data-id=mic]');if(b)b.classList.toggle('on',on);
+  if(msg)flash(msg);
+}
+function voice(){
+  const tag=lang==='ru'?'ru-RU':'en-US';
+  if(native){if(listening)native.stopVoice();else native.startVoice(tag);return}
+  const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+  if(!SR){flash('Голосовой ввод не поддерживается этим браузером');return}
+  if(listening&&rec){rec.stop();return}
+  rec=new SR();rec.lang=tag;rec.interimResults=false;
+  rec.onresult=e=>{const t=Array.from(e.results).slice(e.resultIndex).map(r=>r[0].transcript).join(' ').trim();if(t)commit(t+' ')};
+  rec.onend=()=>voiceState(false);
+  rec.onerror=e=>{voiceState(false);flash(e.error==='not-allowed'?'Нет доступа к микрофону':'Голос: '+e.error)};
+  try{rec.start();voiceState(true)}catch(e){voiceState(false)}
+}
+
+// ---- эмодзи как картинка ----
+function emojiPng(text){
+  const cv=document.createElement('canvas');cv.width=cv.height=512;
+  const x=cv.getContext('2d');let fs=380;
+  const font=f=>`${f}px "Noto Color Emoji","Apple Color Emoji","Segoe UI Emoji",sans-serif`;
+  x.font=font(fs);const w=x.measureText(text).width;
+  if(w>470){fs=Math.floor(fs*470/w);x.font=font(fs)}
+  x.textAlign='center';x.textBaseline='alphabetic';
+  x.fillText(text,256,256+fs*.35);
+  return cv;
+}
+function flash(msg){
+  if(native){if(native.toast)native.toast(msg);return}
+  const o=$('out');if(o){const p=o.placeholder;o.placeholder=msg;setTimeout(()=>o.placeholder=p,1800)}
+}
+async function sendSticker(text){
+  const cv=emojiPng(text);
+  if(native){native.sendSticker(cv.toDataURL('image/png').split(',')[1],text);return}
+  try{
+    const blob=await new Promise(r=>cv.toBlob(r,'image/png'));
+    await navigator.clipboard.write([new ClipboardItem({'image/png':blob})]);
+    flash('Стикер скопирован как картинка');
+  }catch(e){commit(text);flash('Браузер не даёт скопировать картинку, вставлен эмодзи')}
+}
+// склеивает соседние эмодзи в официальные составные (❤️+🔥 → ❤️‍🔥), если такие существуют
+let RGI=null;try{RGI=new RegExp('^\\p{RGI_Emoji}$','v')}catch(e){}
+function mergeEmoji(list){
+  const out=[];
+  for(const e of list){
+    const prev=out[out.length-1];
+    if(RGI&&prev!==undefined){
+      const a=prev+'\u200d'+e,b=e+'\u200d'+prev;
+      if(RGI.test(a)){out[out.length-1]=a;continue}
+      if(RGI.test(b)){out[out.length-1]=b;continue}
+    }
+    out.push(e);
+  }
+  return out;
+}
+let combo=false, tray=[];
+function drawTray(){
+  const t=$('tray');if(!t)return;
+  t.style.display=combo?'flex':'none';
+  const it=t.querySelector('.items');it.textContent='';
+  if(!tray.length)it.appendChild(el('i','Выберите 2–4 эмодзи'));
+  tray.forEach((e,i)=>{const sp=el('span',e);sp.onclick=()=>{tray.splice(i,1);drawTray()};it.appendChild(sp)});
+}
+const trayText=()=>mergeEmoji(tray).join('');
+
+// списки строятся один раз и запоминают место прокрутки
+function buildList(id,groups){
+  if(cache[id])return cache[id];
+  const list=el('div',null,'list '+id);
+  for(const [name,items] of Object.entries(groups)){
+    const sec=el('section');sec.appendChild(el('h3',name));
+    const g=el('div',null,/^(Каомодзи|Шаблоны|Декор)/.test(name)?'cells wide':'cells');
+    items.forEach(c=>{const b=el('button',c);
+      if(id==='emoji'||id==='sym'){
+        let t,fired=false;
+        b.onpointerdown=()=>{fired=false;if(id==='sym'||opt.sticker)t=setTimeout(()=>{fired=true;buzz();id==='sym'?copyText(c):sendSticker(c)},450)};
+        const stop=()=>clearTimeout(t);
+        b.onpointerup=stop;b.onpointercancel=b.onpointerleave=stop;
+        b.onclick=()=>{if(fired){fired=false;return}
+          if(id==='emoji'&&combo){if(tray.length<4)tray.push(c);drawTray()}else commit(c)};
+        b.oncontextmenu=e=>e.preventDefault();
+      }else b.onclick=()=>commit(c);
+      g.appendChild(b)});
+    sec.appendChild(g);list.appendChild(sec);
+  }
+  list.onscroll=()=>{scroll[id]=list.scrollTop};
+  return cache[id]=list;
+}
+
+// ---- переводчик ----
+const LANGS=[['auto','Авто'],['ru','Русский'],['en','English'],['de','Deutsch'],['fr','Français'],['es','Español'],['it','Italiano'],['pt','Português'],['tr','Türkçe'],['uk','Українська'],['pl','Polski'],['zh-CN','中文'],['ja','日本語'],['ko','한국어'],['ar','العربية']];
+let trFrom=store('trFrom')||'auto', trTo=store('trTo')||'en', trSrc='', trOut='', trSeq=0;
+function fieldText(){
+  if(native)return native.fieldText();
+  const o=$('out'),a=o.selectionStart,b=o.selectionEnd;
+  return a!==b?o.value.slice(a,b):o.value;
+}
+function replaceField(t){
+  if(native){native.replaceField(t);return}
+  const o=$('out');
+  if(o.selectionStart!==o.selectionEnd)o.setRangeText(t,o.selectionStart,o.selectionEnd,'end');else o.value=t;
+  o.focus();demoCaps();
+}
+const decode=h=>{const t=document.createElement('textarea');t.innerHTML=h;return t.value};
+function chunks(text,max=450){
+  const parts=text.match(/[^.!?\n]+[.!?\n]*\s*/g)||[text],out=[];let cur='';
+  for(let p of parts){
+    while(p.length>max){if(cur){out.push(cur);cur=''}out.push(p.slice(0,max));p=p.slice(max)}
+    if((cur+p).length>max){out.push(cur);cur=p}else cur+=p;
+  }
+  if(cur)out.push(cur);return out;
+}
+// бесплатный сервис MyMemory: до 500 символов за запрос
+async function translateText(text,from,to){
+  const out=[];
+  for(const c of chunks(text)){
+    const pair=(from==='auto'?'Autodetect':from)+'|'+to;
+    const r=await fetch('https://api.mymemory.translated.net/get?q='+encodeURIComponent(c)+'&langpair='+encodeURIComponent(pair));
+    const j=await r.json();
+    if(+j.responseStatus!==200)throw new Error(j.responseDetails||'Ошибка сервиса');
+    const t=decode(j.responseData.translatedText);
+    if(/^MYMEMORY WARNING/i.test(t))throw new Error('Дневной лимит бесплатного перевода исчерпан');
+    out.push(t);
+  }
+  return out.join('');
+}
+function buildTranslator(){
+  const box=el('div');box.id='tr';
+  if(!opt.translate){
+    const n=el('div',null,'box dim');
+    n.textContent='Переводчик отправляет текст из поля ввода в интернет-сервис MyMemory, пока вы не нажмёте «Перевести». По умолчанию он выключен, чтобы всё, что вы печатаете, оставалось на устройстве.';
+    const on=el('button','Включить переводчик','act go');
+    on.onclick=()=>{opt.translate=true;store('translate','1');render()};
+    box.append(n,on);return box;
+  }
+  const chip=(label,list,cur,set)=>{
+    const row=el('div',null,'chips');row.appendChild(el('b',label));
+    list.forEach(([c,n])=>{const b=el('button',n,c===cur?'sel':'');b.onclick=()=>{set(c);refresh()};row.appendChild(b)});
+    return row;
+  };
+  const from=chip('Из',LANGS,trFrom,c=>{trFrom=c;store('trFrom',c)});
+  const to=chip('На',LANGS.slice(1),trTo,c=>{trTo=c;store('trTo',c)});
+  const src=el('div',null,'box'),res=el('div',null,'box dim');
+  const acts=el('div',null,'acts');
+  const back=el('button','‹','act'),swap=el('button','⇄','act'),go=el('button','Перевести','act go'),rep=el('button','Заменить','act go'),ins=el('button','Вставить','act');
+  back.onclick=()=>{page='abc';render()};
+  swap.onclick=()=>{if(trFrom!=='auto'){[trFrom,trTo]=[trTo,trFrom]}else{trFrom=trTo;trTo=trTo==='en'?'ru':'en'}
+    store('trFrom',trFrom);store('trTo',trTo);render()};
+  rep.onclick=()=>{if(trOut){replaceField(trOut);page='abc';render()}};
+  ins.onclick=()=>{if(trOut){commit(trOut);page='abc';render()}};
+  go.onclick=()=>run();
+  acts.append(back,swap,go,rep,ins);
+  box.append(from,to,src,res,acts);
+  // Показ текста из поля делается локально, в интернет ничего не уходит, пока не нажата «Перевести»
+  function refresh(){
+    [...from.querySelectorAll('button')].forEach((b,i)=>b.classList.toggle('sel',LANGS[i][0]===trFrom));
+    [...to.querySelectorAll('button')].forEach((b,i)=>b.classList.toggle('sel',LANGS[i+1][0]===trTo));
+  }
+  function show(){
+    trSeq++;trSrc=fieldText().trim();trOut='';refresh();
+    src.textContent=trSrc||'Напечатайте текст в поле или выделите его';src.classList.toggle('dim',!trSrc);
+    res.classList.add('dim');res.textContent=trSrc?'Нажмите «Перевести»':'';
+  }
+  async function run(){
+    const id=++trSeq;trSrc=fieldText().trim();trOut='';
+    src.textContent=trSrc||'Напечатайте текст в поле или выделите его';src.classList.toggle('dim',!trSrc);
+    res.classList.add('dim');refresh();
+    if(!trSrc){res.textContent='';return}
+    res.textContent='Перевожу…';
+    try{const t=await translateText(trSrc,trFrom,trTo);if(id!==trSeq)return;trOut=t;res.textContent=t;res.classList.remove('dim')}
+    catch(e){if(id!==trSeq)return;res.textContent='Не удалось перевести: '+(e&&e.message&&e.message!=='Failed to fetch'?e.message:'нет доступа к интернету')}
+  }
+  setTimeout(show,0);
+  return box;
+}
+
+function toggle(box,k,title,note,onchange){
+  const b=el('button',null,'card');b.setAttribute('role','switch');b.setAttribute('aria-checked',opt[k]);
+  const t=el('span',title);if(note)t.appendChild(el('small',note));
+  b.append(t,el('i',null,'sw'));
+  b.onclick=()=>{opt[k]=!opt[k];store(k,opt[k]?'1':'0');b.setAttribute('aria-checked',opt[k]);if(k==='glass')applyGlass();if(onchange)onchange(opt[k])};
+  box.appendChild(b);
+}
+function dot(c,sel,fn){const d=el('button',null,'dot'+(sel?' sel':''));d.style.background=c;d.setAttribute('aria-label',c);d.onclick=fn;return d}
+function slider(box,k,title,min,max,fmt,onchange){
+  const c=el('div',null,'card slider'),top=el('div',null,'srow'),val=el('b',fmt(opt[k])),inp=el('input');
+  inp.type='range';inp.min=min;inp.max=max;inp.value=opt[k];
+  inp.oninput=()=>{opt[k]=+inp.value;val.textContent=fmt(opt[k]);store(k,opt[k]);if(onchange)onchange(opt[k])};
+  top.append(el('span',title),val);c.append(top,inp);box.appendChild(c);
+}
+// набор цветов с выбором из палитры и своим оттенком; свечение и подсветка клавиши настраиваются отдельно
+function palette(box,title,k,sk,def){
+  box.appendChild(el('div',title,'sec'));
+  const row=el('div',null,'swatches');box.appendChild(row);
+  const save=()=>{store(sk,JSON.stringify(opt[k]));drawColors()};
+  function drawColors(){
+    row.textContent='';
+    [...PALETTE,...opt[k].filter(c=>!PALETTE.includes(c))].forEach(c=>{
+      row.appendChild(dot(c,opt[k].includes(c),()=>{
+        const i=opt[k].indexOf(c);
+        if(i>=0){if(opt[k].length>1)opt[k].splice(i,1)}else opt[k].push(c);
+        save()}))});
+  }
+  drawColors();
+  const mix=el('div',null,'mix'),hue=el('input'),prev=dot('#ff0000',false,()=>{}),add=el('button','Добавить','plain'),reset=el('button','Сброс','plain');
+  hue.type='range';hue.min=0;hue.max=360;hue.value=0;
+  const hsl=()=>`hsl(${hue.value},90%,55%)`;
+  const hex=c=>{const x=document.createElement('canvas').getContext('2d');x.fillStyle=c;return x.fillStyle};
+  hue.oninput=()=>prev.style.background=hsl();
+  add.onclick=()=>{const c=hex(hsl());if(!opt[k].includes(c))opt[k].push(c);save()};
+  reset.onclick=()=>{opt[k]=def.slice();save()};
+  mix.append(prev,hue,add,reset);box.appendChild(mix);
+}
+function buildSettings(){
+  const box=el('div');box.id='settings';
+  const head=t=>box.appendChild(el('div',t,'sec'));
+  head('Размер и читаемость');
+  slider(box,'fsize','Размер букв на клавишах',80,150,v=>v+'%',applySizes);
+  slider(box,'gap','Зазоры между клавишами',0,150,v=>v+'%',applySizes);
+  slider(box,'height','Высота клавиатуры',80,170,v=>v+'%',applyHeight);
+  toggle(box,'bold','Жирные буквы',null,applySizes);
+  toggle(box,'contrast','Высокий контраст','Чёрные клавиши с белой рамкой (или наоборот в светлой теме)',applySizes);
+  toggle(box,'fps','Показывать FPS (для проверки)','Счётчик кадров в углу клавиатуры, чтобы измерить плавность на телефоне',applyFps);
+  head('Свечение и подсветка');
+  toggle(box,'fx','Свечение под клавишей','Цветное пятно, растягивается под пробел');
+  slider(box,'glowpow','Яркость свечения',20,100,v=>v+'%');
+  toggle(box,'khl','Подсветка самой клавиши','Загорается при нажатии и плавно гаснет');
+  slider(box,'khlpow','Яркость подсветки клавиши',20,100,v=>v+'%');
+  slider(box,'fade','Время затухания',200,1500,v=>v+' мс');
+  head('Нажатие клавиш');
+  toggle(box,'pop','Увеличенная буква');
+  toggle(box,'vib','Вибрация при печати');
+  slider(box,'holdms','Задержка долгого нажатия',150,700,v=>v+' мс');
+  head('Звук');
+  const ss=el('div',null,'seg wrap');
+  SND.forEach((d,i)=>{const b=el('button',d.n,opt.sndset===i?'on':'');
+    b.onclick=()=>{opt.sndset=i;store('sndset',i);[...ss.children].forEach(x=>x.classList.toggle('on',x===b));if(native&&native.setSoundSet)native.setSoundSet(i);setTimeout(()=>{const c=opt.click;opt.click=true;tick(0);opt.click=c},native?300:0)};
+    ss.appendChild(b)});
+  box.append(el('div','Какой звук (нажмите, чтобы послушать)','sec'),ss);
+  toggle(box,'click','Звук нажатия','Тихий «тик» как на Samsung');
+  slider(box,'clickvol','Громкость звука',10,100,v=>v+'%');
+  if(native)toggle(box,'mutesilent','Не играть в беззвучном режиме',null,v=>{if(native.setSoundMute)native.setSoundMute(v)});
+  head('Ввод');
+  toggle(box,'autocaps','Заглавная в начале предложения');
+  toggle(box,'dblspace','Двойной пробел ставит точку');
+  toggle(box,'numrow','Ряд цифр',null,()=>{});
+  toggle(box,'suggest','Подсказки слов','Над клавишами; выученные слова хранятся только на устройстве',v=>{if(!v){sugClear()}});
+  const fg=el('button',null,'card');fg.append(el('span','Забыть выученные слова'));fg.onclick=()=>{learned={};store('learned','{}');sugClear();flash('Готово')};box.appendChild(fg);
+  head('Буфер обмена');
+  toggle(box,'clipon','Запоминать буфер обмена','Последние 40 текстов и 20 в избранном хранятся в зашифрованном виде; секретное и скопированное из полей пароля не сохраняется',v=>{if(native&&native.setClipOn)native.setClipOn(v)});
+  head('Эмодзи и перевод');
+  toggle(box,'sticker','Эмодзи стикером по долгому нажатию','Отправляет крупной картинкой, если приложение принимает');
+  toggle(box,'translate','Онлайн-переводчик','Текст уходит в сервис MyMemory только при переводе');
+  head('Символы по зажатию');
+  toggle(box,'holdsym','Символы по зажатию клавиш','Ё и Ъ работают всегда');
+  toggle(box,'hints','Подписи символов на клавишах');
+  const edit=el('button',null,'card');edit.append(el('span','Выбрать символы и панель точки'),el('span','›','chev'));
+  edit.onclick=()=>{holdDot=false;page='holds';render()};box.appendChild(edit);
+  head('Плитки');
+  const ed=el('button',null,'card');ed.append(el('span','Редактор плиток верхней панели'),el('span','›','chev'));
+  ed.onclick=()=>{page='tiles';render()};box.appendChild(ed);
+  head('Glyph Pass');
+  toggle(box,'passoffer','Предлагать сохранить пароль','После ввода пароля в поле пароля',v=>{if(native&&native.setPassOffer)native.setPassOffer(v)});
+  box.appendChild(el('div','Блокировать Glyph Pass','sec'));
+  const pl=el('div',null,'seg wrap');
+  [[0,'При выключении экрана'],[5,'Через 5 мин'],[30,'Через 30 мин'],[120,'Через 2 ч']].forEach(([v,n])=>{const b=el('button',n,opt.passlock===v?'on':'');
+    b.onclick=()=>{opt.passlock=v;store('passlock',v);[...pl.children].forEach(x=>x.classList.toggle('on',x===b));if(native&&native.setPassLock)native.setPassLock(v)};pl.appendChild(b)});
+  box.appendChild(pl);
+  const pm=el('button',null,'card');pm.append(el('span','Открыть Glyph Pass'),el('span','›','chev'));
+  pm.onclick=()=>{page='pass';render()};box.appendChild(pm);
+  head('Внешний вид');
+  const th=el('button',null,'card');th.setAttribute('role','switch');th.setAttribute('aria-checked',root.classList.contains('light'));
+  th.append(el('span','Светлая тема'),el('i',null,'sw'));
+  th.onclick=()=>{const l=root.classList.toggle('light');store('theme',l?'light':'dark');th.setAttribute('aria-checked',l)};
+  box.appendChild(th);
+  toggle(box,'glass','Liquid Glass','Прозрачная клавиатура без фона');
+  toggle(box,'spacelabel','Название языка на пробеле');
+  if(native)toggle(box,'overlay','Поверх приложения','Экран не сдвигается; применится при следующем открытии',v=>native.setOverlay(v));
+  palette(box,'Цвета свечения','colors','colors',COLORS_DEF);
+  palette(box,'Цвета подсветки клавиши (белый подходит под любую тему)','kcolors','kcolors',['#ffffff']);
+  head('Цвет акцента');
+  const acc=el('div',null,'swatches');box.appendChild(acc);
+  (function drawAccent(){
+    acc.textContent='';
+    const a=dot('',!opt.accent,()=>{opt.accent='';store('accent','');applyAccent();drawAccent()});a.classList.add('auto');a.title='Авто';acc.appendChild(a);
+    ACCENTS.forEach(c=>acc.appendChild(dot(c,opt.accent===c,()=>{opt.accent=c;store('accent',c);applyAccent();drawAccent()})));
+  })();
+  return box;
+}
+
+// выбор символа по зажатию для каждой клавиши
+let tilesScroll=0;
+function buildTiles(){
+  const box=el('div');box.id='tiles';
+  const seg=el('div',null,'seg');
+  const back=el('button','‹ Назад');back.onclick=()=>{page='settings';render()};
+  const reset=el('button','Сброс');reset.onclick=()=>{tiles=TILE_DEF.slice();saveTiles();render()};
+  seg.append(back,reset,el('span','Включайте, меняйте порядок',null));
+  seg.lastChild.style.cssText='align-self:center;font-size:12px;color:var(--sub);margin-left:4px';
+  box.appendChild(seg);
+  const list=el('div',null,'tl');
+  const all=Object.keys(TILES).filter(id=>!TILES[id].native||native);
+  [...tiles,...all.filter(id=>!tiles.includes(id))].forEach(id=>{
+    const t=TILES[id],vis=tiles.includes(id),i=tiles.indexOf(id);
+    const row=el('div',null,'trow'+(vis?'':' off')),ic=el('span',null,'tic');
+    if(ICON[t.icon])ic.innerHTML=ICON[t.icon];else ic.textContent=t.icon;
+    const up=el('button','↑','mv'),dn=el('button','↓','mv');
+    up.disabled=!vis||i===0;dn.disabled=!vis||i===tiles.length-1;
+    up.onclick=()=>{[tiles[i-1],tiles[i]]=[tiles[i],tiles[i-1]];saveTiles();render()};
+    dn.onclick=()=>{[tiles[i+1],tiles[i]]=[tiles[i],tiles[i+1]];saveTiles();render()};
+    const sw=el('button',null,'tsw');sw.setAttribute('role','switch');sw.setAttribute('aria-checked',vis);sw.appendChild(el('i',null,'sw'));
+    if(id==='settings')sw.disabled=true;
+    sw.onclick=()=>{if(vis)tiles.splice(i,1);else tiles.push(id);saveTiles();render()};
+    row.append(ic,el('span',t.t,'tname'),up,dn,sw);list.appendChild(row);
+  });
+  list.onscroll=()=>{tilesScroll=list.scrollTop};
+  box.appendChild(list);
+  setTimeout(()=>list.scrollTop=tilesScroll,0);
+  return box;
+}
+
+let holdSel=null, holdDot=false;
+function buildHolds(){
+  const box=el('div');box.id='holds';
+  const seg=el('div',null,'seg');
+  const back=el('button','‹ Назад');back.onclick=()=>{page='settings';render()};seg.appendChild(back);
+  [['ru','Русская'],['en','English'],['dot','Точка']].forEach(([l,n])=>{
+    const on=l==='dot'?holdDot:(!holdDot&&l===lang);
+    const b=el('button',n,on?'on':'');
+    b.onclick=()=>{if(l==='dot')holdDot=true;else{holdDot=false;lang=l}holdSel=null;render()};seg.appendChild(b)});
+  const reset=el('button','Сброс');
+  reset.onclick=()=>{if(holdDot){dotp=DOT_DEF.slice();store('dotpanel',JSON.stringify(dotp))}else{holds={};store('holds','{}')}refresh()};
+  seg.appendChild(reset);box.appendChild(seg);
+  const grid=el('div',null,'hk'),cells={};
+  const mk=(row,id,main)=>{const b=el('button');b.append(el('b',main),el('i'));
+    if(id!=='0'||!holdDot)b.onclick=()=>{holdSel=id;refresh()};else b.style.opacity=.5;
+    cells[id]=b;row.appendChild(b)};
+  if(holdDot){
+    for(let r=0;r<2;r++){const row=el('div',null,'hr');for(let i=r*6;i<r*6+6;i++)mk(row,String(i),'');grid.appendChild(row)}
+  }else LAYOUT[lang].forEach(r=>{const row=el('div',null,'hr');[...r].forEach(c=>mk(row,c,c.toUpperCase()));grid.appendChild(row)});
+  box.appendChild(grid);
+  function refresh(){for(const id in cells){const b=cells[id];b.classList.toggle('on',id===holdSel);
+    if(holdDot)b.firstChild.textContent=dotp[+id]||'·';else b.lastChild.textContent=holdOf(id)}}
+  const set=v=>{if(holdSel===null)return;
+    if(holdDot){dotp[+holdSel]=v;store('dotpanel',JSON.stringify(dotp))}
+    else{holds[holdSel]=v;store('holds',JSON.stringify(holds))}
+    refresh()};
+  const groups={'Убрать':['нет']};
+  ['Пунктуация','Математика','Скобки','Валюта','Звёзды','Сердца','Стрелки','Значки','Греческие буквы','Цифры и дроби'].forEach(n=>groups[n]=SYM[n]);
+  const list=el('div',null,'list');
+  for(const [n,items] of Object.entries(groups)){
+    const sec=el('section');sec.appendChild(el('h3',n==='Убрать'?'Выберите клавишу, затем символ':n));
+    const g=el('div',null,n==='Убрать'?'cells wide':'cells');
+    items.forEach(c=>{const b=el('button',c);b.onclick=()=>set(c==='нет'?'':c);g.appendChild(b)});
+    sec.appendChild(g);list.appendChild(sec)}
+  box.appendChild(list);
+  refresh();return box;
+}
+
+function render(){
+  renderBar();
+  if(page!=='abc'&&esearch)esearch=false;
+  if(page!=='abc')sugList=[];
+  drawSug();
+  document.querySelectorAll('.pop').forEach(p=>p.remove());
+  const m=$('main');m.textContent='';
+  if(page==='holds'){m.appendChild(buildHolds());return}
+  if(page==='tr'){m.appendChild(buildTranslator());return}
+  if(page==='tiles'){m.appendChild(buildTiles());return}
+  if(page==='search'){m.appendChild(buildSearch());return}
+  if(page==='pass'){m.appendChild(buildPass());return}
+  if(page==='font'||page==='sym'||page==='emoji'||page==='settings'||page==='clip'){
+    if(page==='settings')m.appendChild(buildSettings());
+    else if(page==='clip')m.appendChild(buildClip());
+    else if(page==='font'){
+      const g=el('div');g.id='grid';
+      FONTS.forEach((f,i)=>{
+        const usable=lang!=='ru'||f[2];
+        const b=el('button',usable?f[1](lang==='ru'?'Привет':'Hello'):f[1]('Hello')+' · EN');
+        if(i===font)b.style.outline='2px solid var(--ac)';
+        b.onclick=()=>{font=i;if(!usable)lang='en';page='abc';render()};g.appendChild(b)});
+      m.appendChild(g);
+    }else{
+      if(page==='emoji'){const sb=el('button','🔍  Поиск эмодзи: напишите слово');sb.id='esb';sb.onclick=()=>{buzz();esearch=true;eq='';page='abc';render()};m.appendChild(sb)}
+      const list=buildList(page,page==='emoji'?EMOJI:SYM);
+      m.appendChild(list);list.scrollTop=scroll[page]||0;
+      if(page==='emoji'){
+        const t=el('div');t.id='tray';t.append(el('div',null,'items'));
+        const ins=el('button','Вставить'),st=el('button','Стикер','go'),clr=el('button','✕');
+        ins.onclick=()=>{if(tray.length){commit(trayText());tray=[];drawTray()}};
+        st.onclick=()=>{if(tray.length){sendSticker(trayText());tray=[];drawTray()}};
+        clr.onclick=()=>{tray=[];drawTray()};
+        t.append(ins,st,clr);m.appendChild(t);drawTray();
+      }
+    }
+    const r=el('div',null,'row');r.style.flex='0 0 19%';
+    r.append(key('АБВ',()=>go('abc'),{cls:'fn',w:144}));
+    if(page==='emoji')r.append(key('🧩',()=>{combo=!combo;if(!combo)tray=[];drawTray();r.querySelector('.combo').classList.toggle('on',combo)},{cls:'fn combo'+(combo?' on':''),w:105}));
+    r.append(key('Пробел',space,{cls:'space',w:page==='emoji'?535:640,instant:true,snd:1}),
+      key('',backspace,{cls:'fn',icon:'back',repeat:true,w:144,snd:2}),key('',enter,{cls:'fn',icon:'enter',w:155,snd:3}));
+    m.appendChild(r);return;
+  }
+  const letters=page==='abc';
+  const rows=LAYOUT[letters?lang:page];
+  const withNum=opt.numrow||!letters, off=withNum?0:1;
+  (withNum?['1234567890',...rows]:rows).forEach((chs,i)=>{
+    const ri=i+off;
+    const r=el('div',null,ri?'row':'row num');
+    if(ri===3){
+      r.appendChild(letters
+        ?key('',()=>{const n=Date.now();shift=shift===0?1:(shift===1&&n-lastShift<400?2:0);lastShift=n;applyShift()},{cls:'fn',icon:'shift',w:lang==='ru'?105:150})
+        :key(page==='s1'?'1/2':'2/2',()=>{page=page==='s1'?'s2':'s1';render()},{cls:'fn',w:150}));
+      if(letters)r.lastChild.id='shift';
+    }
+    [...chs].forEach(c=>{
+      if(ri===0){r.appendChild(key(FONTS[font][1](c),()=>commit(FONTS[font][1](c)),{char:true}));return}
+      const h=letters?getHold(c):null;
+      const k=key(keyText(c,letters),()=>type(c),{hint:opt.hints&&h?h.toUpperCase():null,alt:h,char:true});
+      k.firstChild.dataset.c=c;r.appendChild(k);
+    });
+    if(ri===3)r.appendChild(key('',backspace,{cls:'fn',icon:'back',repeat:true,w:letters&&lang==='ru'?105:150,snd:2}));
+    // ряд из 9 английских букв с отступами по краям
+    if(lang==='en'&&letters&&ri===2){r.style.paddingLeft=r.style.paddingRight='6.2%'}
+    m.appendChild(r);
+  });
+  const r=el('div',null,'row');
+  r.append(
+    key(letters?'!#1':'АБВ',()=>{page=letters?'s1':'abc';render()},{cls:'fn',w:144}),
+    key('',()=>{lang=lang==='ru'?'en':'ru';page='abc';if(lang==='ru'&&!FONTS[font][2])font=0;render()},
+      {cls:'fn',icon:'globe',w:105,hold:native?()=>native.switchKeyboard():null}),
+    key(',',()=>type(','),{w:105,char:true}),
+    key(opt.spacelabel?(lang==='ru'?'Русский':'English'):'',space,{cls:'space',w:433,instant:true,snd:1}),
+    key('.',()=>type('.'),{w:105,char:true,panel:()=>dotp.filter((c,i)=>i===0||c)}),
+    key('',enter,{cls:'fn',icon:'enter',w:155,snd:3}));
+  m.appendChild(r);
+  applyShift();
+}
+
+
+/* ---------- показ и скрытие клавиатуры ----------
+   Android вызывает onShow при каждом открытии клавиатуры в новом поле или приложении.
+   Здесь мы сбрасываем временные экраны и состояние касаний, пересобираем разметку и принудительно перерисовываем WebView,
+   чтобы картинка и области нажатия не расходились. */
+function repaint(){
+  const k=$('kb');kbR=null;
+  k.style.transform='translateZ(0)';
+  requestAnimationFrame(()=>{k.style.transform='';requestAnimationFrame(()=>{kbR=null})});
+}
+function resetTransient(){
+  document.querySelectorAll('.pop,.panel').forEach(x=>x.remove());
+  glowPool.forEach(g=>{g._tok++;g._busy=false;g.style.transition='none';g.style.opacity=0;g.style.transform='translate3d(-9999px,0,0)'});
+  document.querySelectorAll('.k.hit').forEach(k=>k.classList.remove('hit'));
+  if(offerEl&&!offerEl.isConnected)offerEl=null;
+  curWord='';sugList=[];esearch=false;eq='';
+  if(typeof drawSug==='function')drawSug();
+}
+let fpsEl=null;
+function applyFps(){
+  if(!opt.fps||fpsEl)return;
+  fpsEl=el('div','…');fpsEl.id='fps';$('kb').appendChild(fpsEl);
+  let frames=0,worst=0,last=performance.now(),t0=last;
+  const f=n=>{
+    if(!opt.fps){fpsEl.remove();fpsEl=null;return}
+    frames++;worst=Math.max(worst,n-last);last=n;
+    if(n-t0>=1000){fpsEl.textContent=Math.round(frames*1000/(n-t0))+' fps · худший кадр '+Math.round(worst)+' мс';frames=0;worst=0;t0=n}
+    requestAnimationFrame(f);
+  };
+  requestAnimationFrame(f);
+}
+function onShow(restarting){
+  resetTransient();
+  // при каждом показе клавиатуры возвращаем основную раскладку, чтобы картинка и области нажатия совпадали
+  page='abc';combo=false;tray=[];
+  render();repaint();
+  if(opt.clipon)clipSync();
+}
+function onHide(){
+  resetTransient();
+  if(listening&&native&&native.stopVoice)native.stopVoice();
+}
+window.onShow=onShow;window.onHide=onHide;
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'){resetTransient();render();repaint()}});
+
+$('copy').onclick=async()=>{
+  const o=$('out');
+  try{await navigator.clipboard.writeText(o.value)}catch(e){o.select();document.execCommand('copy')}
+  clipAdd(o.value);$('copy').textContent='Скопировано ✓';setTimeout(()=>$('copy').textContent='Скопировать',1500);
+};
+$('out').onclick=demoCaps;
+document.addEventListener('copy',()=>{const o=$('out'),t=o.selectionStart!==o.selectionEnd?o.value.slice(o.selectionStart,o.selectionEnd):(getSelection().toString());if(t)setTimeout(()=>clipAdd(t),0)});
+render();
+if(!native)setCaps(true);
+</script>
+</body></html>
