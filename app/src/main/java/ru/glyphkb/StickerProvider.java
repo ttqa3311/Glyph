@@ -28,7 +28,10 @@ public class StickerProvider extends ContentProvider {
         return ParcelFileDescriptor.open(fileFor(uri), ParcelFileDescriptor.MODE_READ_ONLY);
     }
 
-    @Override public String getType(Uri uri) { return "image/png"; }
+    @Override public String getType(Uri uri) {
+        String n = uri.getLastPathSegment();
+        return n != null && n.endsWith(".jpg") ? "image/jpeg" : "image/png";
+    }
 
     @Override
     public Cursor query(Uri uri, String[] projection, String selection, String[] args, String order) {

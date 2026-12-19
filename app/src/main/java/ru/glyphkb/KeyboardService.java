@@ -371,7 +371,14 @@ public class KeyboardService extends InputMethodService {
     @Override
     public void onWindowShown() {
         super.onWindowShown();
+        js("window.syncShow && syncShow()");
         repaintWeb();
+    }
+
+    @Override
+    public void onWindowHidden() {
+        js("window.onHide && onHide()");
+        super.onWindowHidden();
     }
 
     // WebView внутри окна клавиатуры после скрытия может остаться со старым кадром: просим перерисовать несколько раз
@@ -399,7 +406,7 @@ public class KeyboardService extends InputMethodService {
     }
 
     // Какие типы картинок принимает текущее поле (стикеры, GIF)
-    private boolean acceptsPng(EditorInfo info) {
+    private boolean fieldAccepts(EditorInfo info, String mime) {
         java.util.List<String> types = new java.util.ArrayList<>();
         try {
             String[] t = (String[]) EditorInfo.class.getField("contentMimeTypes").get(info);
@@ -414,7 +421,7 @@ public class KeyboardService extends InputMethodService {
             }
         }
         for (String t : types) {
-            if (ClipDescription.compareMimeTypes("image/png", t)) return true;
+            if (ClipDescription.compareMimeTypes(mime, t)) return true;
         }
         return false;
     }
@@ -644,13 +651,29 @@ public class KeyboardService extends InputMethodService {
         // PNG-стикер; если приложение картинки не принимает, вставляется сам эмодзи
         @JavascriptInterface
         public void sendSticker(final String base64, final String fallback) {
+            sendImage(base64, "image/png", fallback);
+        }
+
+        // принимает ли текущее поле такой тип картинок (image/png, image/jpeg)
+        @JavascriptInterface
+        public boolean acceptsMime(final String mime) {
+            if (Build.VERSION.SDK_INT < 25) return false;
+            EditorInfo info = getCurrentInputEditorInfo();
+            return info != null && !secure && fieldAccepts(info, "image/jpeg".equals(mime) ? "image/jpeg" : "image/png");
+        }
+
+        // фото (JPEG) или стикер (PNG) из редактора; если приложение картинку не принимает, вставляется текст
+        @JavascriptInterface
+        public void sendImage(final String base64, final String mimeIn, final String fallback) {
+            final String mime = "image/jpeg".equals(mimeIn) ? "image/jpeg" : "image/png";
+            final String ext = "image/jpeg".equals(mime) ? ".jpg" : ".png";
             ui.post(() -> {
                 InputConnection c = getCurrentInputConnection();
                 EditorInfo info = getCurrentInputEditorInfo();
                 if (c == null) return;
                 boolean ok = false;
                 try {
-                    if (Build.VERSION.SDK_INT >= 25 && info != null && acceptsPng(info)) {
+                    if (Build.VERSION.SDK_INT >= 25 && info != null && fieldAccepts(info, mime)) {
                         File dir = new File(getCacheDir(), "stickers");
                         dir.mkdirs();
                         File[] old = dir.listFiles();
@@ -659,14 +682,14 @@ public class KeyboardService extends InputMethodService {
                                 if (System.currentTimeMillis() - f.lastModified() > 3600000L) f.delete();
                             }
                         }
-                        File file = new File(dir, "s" + System.currentTimeMillis() + ".png");
+                        File file = new File(dir, "s" + System.currentTimeMillis() + ext);
                         try (FileOutputStream out = new FileOutputStream(file)) {
                             out.write(Base64.decode(base64, Base64.DEFAULT));
                         }
                         Uri uri = new Uri.Builder().scheme("content")
                                 .authority(StickerProvider.AUTHORITY).appendPath(file.getName()).build();
                         InputContentInfo content = new InputContentInfo(uri,
-                                new ClipDescription("sticker", new String[]{"image/png"}));
+                                new ClipDescription("sticker", new String[]{mime}));
                         ok = c.commitContent(content,
                                 InputConnection.INPUT_CONTENT_GRANT_READ_URI_PERMISSION, null);
                     }
