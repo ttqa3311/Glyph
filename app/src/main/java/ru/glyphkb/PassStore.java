@@ -66,9 +66,10 @@ final class PassStore {
         return (SecretKey) ks.getKey(ALIAS, null);
     }
 
-    private synchronized JSONArray load() {
-        if (!file.exists()) return new JSONArray();
-        try (FileInputStream in = new FileInputStream(file)) {
+    // Читает и расшифровывает один файл; null, если файла нет или он не читается
+    private JSONArray tryRead(File f) {
+        if (!f.exists()) return null;
+        try (FileInputStream in = new FileInputStream(f)) {
             ByteArrayOutputStream buf = new ByteArrayOutputStream();
             byte[] chunk = new byte[4096];
             int n;
@@ -78,10 +79,43 @@ final class PassStore {
             cipher.init(Cipher.DECRYPT_MODE, key(), new GCMParameterSpec(128, Arrays.copyOf(all, 12)));
             return new JSONArray(new String(cipher.doFinal(all, 12, all.length - 12), "UTF-8"));
         } catch (Exception e) {
-            // ключ утерян или файл повреждён: старый файл не перезаписываем, а откладываем в сторону
-            file.renameTo(new File(file.getParentFile(), "pass.dat.bad"));
+            return null;
+        }
+    }
+
+    private static void copyFile(File from, File to) throws java.io.IOException {
+        try (FileInputStream in = new FileInputStream(from); FileOutputStream out = new FileOutputStream(to)) {
+            byte[] chunk = new byte[4096];
+            int n;
+            while ((n = in.read(chunk)) > 0) out.write(chunk, 0, n);
+            out.getFD().sync();
+        }
+    }
+
+    private synchronized JSONArray load() {
+        if (!file.exists()) {
+            // основной файл пропал, но есть резервная копия: восстанавливаем
+            File bak = new File(file.getParentFile(), "pass.bak");
+            JSONArray fromBak = tryRead(bak);
+            if (fromBak != null) {
+                try { copyFile(bak, file); } catch (Exception ignored) { }
+                return fromBak;
+            }
             return new JSONArray();
         }
+        JSONArray r = tryRead(file);
+        if (r == null) r = tryRead(file); // одна повторная попытка на случай временной ошибки чтения
+        if (r != null) return r;
+        // основной файл не читается: пробуем резервную копию
+        File bak = new File(file.getParentFile(), "pass.bak");
+        JSONArray fromBak = tryRead(bak);
+        // повреждённый файл не удаляем и не перезаписываем, а откладываем в сторону
+        file.renameTo(new File(file.getParentFile(), "pass.dat.bad"));
+        if (fromBak != null) {
+            try { copyFile(bak, file); } catch (Exception ignored) { }
+            return fromBak;
+        }
+        return new JSONArray();
     }
 
     private synchronized void save(JSONArray list) throws Exception {
@@ -95,8 +129,12 @@ final class PassStore {
             out.write(data);
             out.getFD().sync();
         }
+        // перед заменой сохраняем предыдущую рабочую версию как резервную копию
+        if (file.exists() && tryRead(file) != null) {
+            try { copyFile(file, new File(file.getParentFile(), "pass.bak")); } catch (Exception ignored) { }
+        }
         if (!tmp.renameTo(file)) {
-            // замена файла не удалась: пишем напрямую и сообщаем об ошибке, если и это не вышло
+            // замена файла не удалась: пишем напрямую (резервная копия уже есть), ошибку пробрасываем наверх
             try (FileOutputStream out = new FileOutputStream(file)) {
                 out.write(iv);
                 out.write(data);

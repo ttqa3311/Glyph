@@ -62,6 +62,8 @@ public class KeyboardService extends InputMethodService {
 
     // --- буфер обмена ---
     private boolean clipOn = true;
+    private boolean clipImgOn = true;
+    private final java.util.concurrent.ExecutorService imgExec = java.util.concurrent.Executors.newSingleThreadExecutor();
     private ClipboardManager.OnPrimaryClipChangedListener clipListener;
     private BroadcastReceiver screenOff;
 
@@ -154,6 +156,8 @@ public class KeyboardService extends InputMethodService {
         offerLabel = appLabel(pkg);
         js("window.passOffer && passOffer(" + JSONObject.quote(offerLabel) + ","
                 + JSONObject.quote(login) + "," + update + ")");
+        ui.removeCallbacks(offerExpire);
+        ui.postDelayed(offerExpire, 25_000L);
     }
 
     private void answerOffer(String answer) {
@@ -169,8 +173,11 @@ public class KeyboardService extends InputMethodService {
             never.add(offerPkg);
             prefs().edit().putStringSet("never", never).apply();
         }
+        ui.removeCallbacks(offerExpire);
         offerPassword = null;
         offerLogin = null;
+        offerPkg = null;
+        offerLabel = null;
     }
 
     @Override
@@ -189,6 +196,7 @@ public class KeyboardService extends InputMethodService {
         // история буфера обмена: слушаем копирование, пока клавиатура жива
         clipListener = () -> {
             if (!clipOn || secure) return;
+            if (clipIsImage()) { captureClipImage(); return; }
             String t = currentClipText();
             if (t != null) js("window.clipAdd && clipAdd(" + JSONObject.quote(t) + ")");
         };
@@ -207,16 +215,148 @@ public class KeyboardService extends InputMethodService {
         try {
             ClipData d = ((ClipboardManager) getSystemService(CLIPBOARD_SERVICE)).getPrimaryClip();
             if (d == null || d.getItemCount() == 0) return null;
+            if (clipIsImage()) return null;
             ClipDescription desc = ((ClipboardManager) getSystemService(CLIPBOARD_SERVICE)).getPrimaryClipDescription();
             if (desc != null && desc.getExtras() != null
                     && desc.getExtras().getBoolean("android.content.extra.IS_SENSITIVE", false)) return null;
             CharSequence t = d.getItemAt(0).coerceToText(this);
             if (t == null) return null;
             String s = t.toString();
-            return s.trim().isEmpty() || s.length() > 3000 ? null : s;
+            return s.trim().isEmpty() || s.length() > 8000000 ? null : s;
         } catch (Exception e) {
             return null;
         }
+    }
+
+    // ---- Картинки из буфера обмена (до 15 штук, закрытая папка приложения) ----
+    private static final int CIMG_MAX = 15;
+    private static final int CIMG_BYTES = 6 * 1024 * 1024;
+
+    private boolean clipIsImage() {
+        try {
+            ClipDescription desc = ((ClipboardManager) getSystemService(CLIPBOARD_SERVICE)).getPrimaryClipDescription();
+            return desc != null && desc.hasMimeType("image/*");
+        } catch (Exception e) {
+            return false;
+        }
+    }
+
+    private boolean clipSensitive() {
+        try {
+            ClipDescription desc = ((ClipboardManager) getSystemService(CLIPBOARD_SERVICE)).getPrimaryClipDescription();
+            return desc != null && desc.getExtras() != null
+                    && desc.getExtras().getBoolean("android.content.extra.IS_SENSITIVE", false);
+        } catch (Exception e) {
+            return false;
+        }
+    }
+
+    private File cimgDir() {
+        File d = new File(getFilesDir(), "clipimg");
+        d.mkdirs();
+        return d;
+    }
+
+    private boolean cimgOk(String id) {
+        return id != null && id.matches("c[0-9]{10,16}_[0-9a-f]{1,8}\\.(png|jpg)");
+    }
+
+    private File[] cimgFiles() {
+        File[] f = cimgDir().listFiles((dir, name) -> cimgOk(name));
+        if (f == null) return new File[0];
+        java.util.Arrays.sort(f, (a, b) -> a.getName().compareTo(b.getName()));
+        return f;
+    }
+
+    private void cimgRemove(String id) {
+        File d = cimgDir();
+        new File(d, id).delete();
+        new File(d, id.substring(0, id.lastIndexOf('.')) + ".t").delete();
+    }
+
+    private void captureClipImage() {
+        if (!clipImgOn || secure || clipSensitive()) return;
+        final Uri u;
+        try {
+            ClipData d = ((ClipboardManager) getSystemService(CLIPBOARD_SERVICE)).getPrimaryClip();
+            if (d == null || d.getItemCount() == 0) return;
+            u = d.getItemAt(0).getUri();
+        } catch (Exception e) {
+            return;
+        }
+        if (u == null) return;
+        imgExec.execute(() -> {
+            try { saveClipImage(u); } catch (Throwable ignored) { }
+        });
+    }
+
+    private void saveClipImage(Uri u) throws Exception {
+        String type = getContentResolver().getType(u);
+        if (type == null || !type.startsWith("image/")) return;
+        byte[] data;
+        try (java.io.InputStream in = getContentResolver().openInputStream(u)) {
+            if (in == null) return;
+            java.io.ByteArrayOutputStream buf = new java.io.ByteArrayOutputStream();
+            byte[] chunk = new byte[16384];
+            int n;
+            while ((n = in.read(chunk)) > 0) {
+                buf.write(chunk, 0, n);
+                if (buf.size() > CIMG_BYTES) return;
+            }
+            data = buf.toByteArray();
+        }
+        if (data.length < 16) return;
+        boolean png = "image/png".equals(type);
+        boolean jpg = "image/jpeg".equals(type) || "image/jpg".equals(type);
+        if (!png && !jpg) { // gif, webp, heic и др.: перекодируем в PNG
+            android.graphics.Bitmap b = android.graphics.BitmapFactory.decodeByteArray(data, 0, data.length, null);
+            if (b == null) return;
+            java.io.ByteArrayOutputStream o = new java.io.ByteArrayOutputStream();
+            b.compress(android.graphics.Bitmap.CompressFormat.PNG, 100, o);
+            b.recycle();
+            data = o.toByteArray();
+            png = true;
+        }
+        java.util.zip.CRC32 crc = new java.util.zip.CRC32();
+        crc.update(data, 0, data.length);
+        String h = Long.toHexString(crc.getValue());
+        for (File f : cimgFiles()) {
+            if (f.getName().contains("_" + h + ".")) return; // такая картинка уже есть
+        }
+        String thumb = cimgThumb(data, png);
+        if (thumb == null) return;
+        String base = "c" + System.currentTimeMillis() + "_" + h;
+        try (FileOutputStream out = new FileOutputStream(new File(cimgDir(), base + (png ? ".png" : ".jpg")))) {
+            out.write(data);
+        }
+        try (FileOutputStream out = new FileOutputStream(new File(cimgDir(), base + ".t"))) {
+            out.write(thumb.getBytes("UTF-8"));
+        }
+        File[] all = cimgFiles();
+        for (int n = 0; n < all.length - CIMG_MAX; n++) cimgRemove(all[n].getName());
+        ui.post(() -> js("window.clipImgAdded && clipImgAdded()"));
+    }
+
+    private String cimgThumb(byte[] data, boolean png) {
+        android.graphics.BitmapFactory.Options o = new android.graphics.BitmapFactory.Options();
+        o.inJustDecodeBounds = true;
+        android.graphics.BitmapFactory.decodeByteArray(data, 0, data.length, o);
+        if (o.outWidth <= 0 || o.outHeight <= 0) return null;
+        int s = 1;
+        while (o.outWidth / (s * 2) >= 256 && o.outHeight / (s * 2) >= 256) s *= 2;
+        o = new android.graphics.BitmapFactory.Options();
+        o.inSampleSize = s;
+        android.graphics.Bitmap b = android.graphics.BitmapFactory.decodeByteArray(data, 0, data.length, o);
+        if (b == null) return null;
+        float k = Math.min(1f, 160f / Math.max(b.getWidth(), b.getHeight()));
+        android.graphics.Bitmap t = android.graphics.Bitmap.createScaledBitmap(b,
+                Math.max(1, Math.round(b.getWidth() * k)), Math.max(1, Math.round(b.getHeight() * k)), true);
+        java.io.ByteArrayOutputStream out = new java.io.ByteArrayOutputStream();
+        t.compress(png ? android.graphics.Bitmap.CompressFormat.PNG : android.graphics.Bitmap.CompressFormat.JPEG, 80, out);
+        String r = "data:" + (png ? "image/png" : "image/jpeg") + ";base64," + Base64.encodeToString(out.toByteArray(), Base64.NO_WRAP);
+        if (t != b) t.recycle();
+        b.recycle();
+        return r;
     }
 
     // Наборы звуков: длительность, затухающие синусоиды {частота, затухание, громкость, падение тона}, щелчок {затухание, громкость}
@@ -282,7 +422,11 @@ public class KeyboardService extends InputMethodService {
     @Override
     public void onStartInput(EditorInfo info, boolean restarting) {
         super.onStartInput(info, restarting);
-        currentPackage = info == null || info.packageName == null ? "" : info.packageName;
+        String newPkg = info == null || info.packageName == null ? "" : info.packageName;
+        // перешли в другое приложение: временный пароль и логин больше не нужны
+        if (offerPassword != null && !newPkg.equals(offerPkg)) clearOffer();
+        if (!newPkg.equals(currentPackage)) { pendingLogin = ""; pendingPkg = ""; }
+        currentPackage = newPkg;
         secure = isPasswordField(info);
         js("window.setSecure && setSecure(" + secure + ")");
     }
@@ -311,9 +455,25 @@ public class KeyboardService extends InputMethodService {
             public void onPageFinished(WebView view, String url) {
                 refreshCaps();
             }
+
+            // Внутри клавиатуры можно открыть только свою страницу; любые переходы на другие адреса блокируются
+            @Override
+            public boolean shouldOverrideUrlLoading(WebView view, android.webkit.WebResourceRequest request) {
+                return !isOwnPage(request.getUrl() == null ? null : request.getUrl().toString());
+            }
+
+            @Override
+            public boolean shouldOverrideUrlLoading(WebView view, String url) {
+                return !isOwnPage(url);
+            }
         });
         web.getSettings().setJavaScriptEnabled(true);
-        web.getSettings().setDomStorageEnabled(true); // чтобы настройки сохранялись
+        web.getSettings().setDomStorageEnabled(true); // чтобы настройки сохранялись; пароли в нём не хранятся
+        // файлы устройства страница читать не должна (assets при этом по-прежнему доступны)
+        web.getSettings().setAllowFileAccess(false);
+        web.getSettings().setAllowContentAccess(false);
+        web.getSettings().setAllowFileAccessFromFileURLs(false);
+        web.getSettings().setAllowUniversalAccessFromFileURLs(false);
         web.setBackgroundColor(Color.TRANSPARENT); // Liquid Glass: за клавишами нет подложки
         if (getWindow() != null && getWindow().getWindow() != null) {
             getWindow().getWindow().setBackgroundDrawable(new ColorDrawable(Color.TRANSPARENT));
@@ -426,6 +586,108 @@ public class KeyboardService extends InputMethodService {
         return false;
     }
 
+    private void deliverImage(final byte[] data, final String mime, final String fallback) {
+        final String ext = "image/jpeg".equals(mime) ? ".jpg" : ".png";
+        ui.post(() -> {
+            InputConnection c = getCurrentInputConnection();
+            EditorInfo info = getCurrentInputEditorInfo();
+            if (c == null) return;
+            boolean ok = false;
+            try {
+                if (!secure && Build.VERSION.SDK_INT >= 25 && info != null && fieldAccepts(info, mime)) {
+                    File dir = new File(getCacheDir(), "stickers");
+                    dir.mkdirs();
+                    File[] old = dir.listFiles();
+                    if (old != null) {
+                        for (File f : old) {
+                            if (System.currentTimeMillis() - f.lastModified() > 3600000L) f.delete();
+                        }
+                    }
+                    File file = new File(dir, "s" + System.currentTimeMillis() + ext);
+                    try (FileOutputStream out = new FileOutputStream(file)) {
+                        out.write(data);
+                    }
+                    Uri uri = new Uri.Builder().scheme("content")
+                            .authority(StickerProvider.AUTHORITY).appendPath(file.getName()).build();
+                    InputContentInfo content = new InputContentInfo(uri,
+                            new ClipDescription("sticker", new String[]{mime}));
+                    ok = c.commitContent(content,
+                            InputConnection.INPUT_CONTENT_GRANT_READ_URI_PERMISSION, null);
+                }
+            } catch (Exception ignored) { }
+            if (!ok) {
+                if (fallback != null && !fallback.isEmpty() && !secure) c.commitText(fallback, 1);
+                else Toast.makeText(KeyboardService.this, "Приложение не принимает картинки", Toast.LENGTH_SHORT).show();
+            }
+        });
+    }
+
+    private File galDir() {
+        File d = new File(getFilesDir(), "gallery");
+        d.mkdirs();
+        return d;
+    }
+
+    private boolean galOk(String id) {
+        return id != null && id.matches("g[0-9]{10,16}\\.(png|jpg)");
+    }
+
+    // файлы галереи от старых к новым (имя содержит время)
+    private File[] galFiles() {
+        File[] f = galDir().listFiles((dir, name) -> galOk(name));
+        if (f == null) return new File[0];
+        java.util.Arrays.sort(f, (a, b) -> a.getName().compareTo(b.getName()));
+        return f;
+    }
+
+    private void galRemove(String id) {
+        File d = galDir();
+        new File(d, id).delete();
+        new File(d, id.substring(0, id.lastIndexOf('.')) + ".t").delete();
+    }
+
+    private static byte[] readAll(File f) throws java.io.IOException {
+        try (java.io.FileInputStream in = new java.io.FileInputStream(f)) {
+            java.io.ByteArrayOutputStream buf = new java.io.ByteArrayOutputStream();
+            byte[] chunk = new byte[8192];
+            int n;
+            while ((n = in.read(chunk)) > 0) buf.write(chunk, 0, n);
+            return buf.toByteArray();
+        }
+    }
+
+    private final java.util.HashMap<String, ClipStore> dataStores = new java.util.HashMap<>();
+
+    private synchronized ClipStore dataStore(String name) {
+        if (!"phr".equals(name) && !"rpl".equals(name)) return null;
+        ClipStore s = dataStores.get(name);
+        if (s == null) {
+            s = new ClipStore(this, name);
+            dataStores.put(name, s);
+        }
+        return s;
+    }
+
+    private static boolean isOwnPage(String url) {
+        return url != null && (url.equals(PAGE_URL) || url.startsWith(PAGE_URL + "#") || url.startsWith(PAGE_URL + "?"));
+    }
+
+    private static final String PAGE_URL = "file:///android_asset/keyboard.html";
+
+    // Временные данные предложения «Сохранить пароль»: удаляются сразу после ответа, по таймеру, при смене приложения и при выходе
+    private final Runnable offerExpire = this::clearOffer;
+
+    private void clearOffer() {
+        ui.removeCallbacks(offerExpire);
+        offerPassword = null;
+        offerLogin = null;
+        offerPkg = null;
+        offerLabel = null;
+        pendingLogin = "";
+        pendingPkg = "";
+        js("window.passOfferClear && passOfferClear()");
+    }
+
     private void js(String code) {
         if (web != null) web.evaluateJavascript(code, null);
     }
@@ -497,6 +759,8 @@ public class KeyboardService extends InputMethodService {
 
     @Override
     public void onDestroy() {
+        clearOffer();
+        imgExec.shutdownNow();
         if (current == this) current = null;
         destroyVoice();
         try { if (screenOff != null) unregisterReceiver(screenOff); } catch (Exception ignored) { }
@@ -666,35 +930,145 @@ public class KeyboardService extends InputMethodService {
         @JavascriptInterface
         public void sendImage(final String base64, final String mimeIn, final String fallback) {
             final String mime = "image/jpeg".equals(mimeIn) ? "image/jpeg" : "image/png";
-            final String ext = "image/jpeg".equals(mime) ? ".jpg" : ".png";
-            ui.post(() -> {
-                InputConnection c = getCurrentInputConnection();
-                EditorInfo info = getCurrentInputEditorInfo();
-                if (c == null) return;
-                boolean ok = false;
+            byte[] data;
+            try {
+                data = Base64.decode(base64, Base64.DEFAULT);
+            } catch (Exception e) {
+                return;
+            }
+            deliverImage(data, mime, fallback);
+        }
+
+        // ---- Галерея: последние фото и стикеры из редактора (папка приложения, 30 штук) ----
+        @JavascriptInterface
+        public boolean galSave(final String base64, final String mimeIn, final String thumb) {
+            try {
+                String ext = "image/jpeg".equals(mimeIn) ? ".jpg" : ".png";
+                File d = galDir();
+                String base = "g" + System.currentTimeMillis();
+                try (FileOutputStream out = new FileOutputStream(new File(d, base + ext))) {
+                    out.write(Base64.decode(base64, Base64.DEFAULT));
+                }
+                try (FileOutputStream out = new FileOutputStream(new File(d, base + ".t"))) {
+                    out.write(thumb.getBytes("UTF-8"));
+                }
+                File[] all = galFiles();
+                for (int n = 0; n < all.length - 30; n++) galRemove(all[n].getName());
+                return true;
+            } catch (Exception e) {
+                return false;
+            }
+        }
+
+        @JavascriptInterface
+        public String galList() {
+            StringBuilder sb = new StringBuilder("[");
+            File[] all = galFiles();
+            for (int n = all.length - 1; n >= 0; n--) {
+                String name = all[n].getName();
+                String thumb = "";
                 try {
-                    if (Build.VERSION.SDK_INT >= 25 && info != null && fieldAccepts(info, mime)) {
-                        File dir = new File(getCacheDir(), "stickers");
-                        dir.mkdirs();
-                        File[] old = dir.listFiles();
-                        if (old != null) {
-                            for (File f : old) {
-                                if (System.currentTimeMillis() - f.lastModified() > 3600000L) f.delete();
-                            }
-                        }
-                        File file = new File(dir, "s" + System.currentTimeMillis() + ext);
-                        try (FileOutputStream out = new FileOutputStream(file)) {
-                            out.write(Base64.decode(base64, Base64.DEFAULT));
-                        }
-                        Uri uri = new Uri.Builder().scheme("content")
-                                .authority(StickerProvider.AUTHORITY).appendPath(file.getName()).build();
-                        InputContentInfo content = new InputContentInfo(uri,
-                                new ClipDescription("sticker", new String[]{mime}));
-                        ok = c.commitContent(content,
-                                InputConnection.INPUT_CONTENT_GRANT_READ_URI_PERMISSION, null);
-                    }
+                    thumb = new String(readAll(new File(galDir(), name.substring(0, name.lastIndexOf('.')) + ".t")), "UTF-8");
                 } catch (Exception ignored) { }
-                if (!ok) c.commitText(fallback, 1);
+                if (sb.length() > 1) sb.append(',');
+                sb.append("{\"id\":").append(JSONObject.quote(name))
+                  .append(",\"mime\":").append(JSONObject.quote(name.endsWith(".jpg") ? "image/jpeg" : "image/png"))
+                  .append(",\"thumb\":").append(JSONObject.quote(thumb)).append('}');
+            }
+            return sb.append(']').toString();
+        }
+
+        @JavascriptInterface
+        public void galSend(final String id) {
+            if (!galOk(id)) return;
+            try {
+                deliverImage(readAll(new File(galDir(), id)), id.endsWith(".jpg") ? "image/jpeg" : "image/png", "");
+            } catch (Exception ignored) { }
+        }
+
+        // ---- Картинки в буфере обмена ----
+        @JavascriptInterface
+        public void setClipImg(final boolean on) { clipImgOn = on; }
+
+        @JavascriptInterface
+        public String cimgList() {
+            if (secure) return "[]";
+            StringBuilder sb = new StringBuilder("[");
+            File[] all = cimgFiles();
+            for (int n = all.length - 1; n >= 0; n--) {
+                String name = all[n].getName();
+                String thumb = "";
+                try {
+                    thumb = new String(readAll(new File(cimgDir(), name.substring(0, name.lastIndexOf('.')) + ".t")), "UTF-8");
+                } catch (Exception ignored) { }
+                if (sb.length() > 1) sb.append(',');
+                sb.append("{\"id\":").append(JSONObject.quote(name))
+                  .append(",\"thumb\":").append(JSONObject.quote(thumb)).append('}');
+            }
+            return sb.append(']').toString();
+        }
+
+        @JavascriptInterface
+        public void cimgSend(final String id) {
+            if (secure || !cimgOk(id)) return;
+            try {
+                deliverImage(readAll(new File(cimgDir(), id)), id.endsWith(".jpg") ? "image/jpeg" : "image/png", "");
+            } catch (Exception ignored) { }
+        }
+
+        @JavascriptInterface
+        public void cimgDelete(final String id) {
+            if (cimgOk(id)) cimgRemove(id);
+        }
+
+        @JavascriptInterface
+        public void cimgClear() {
+            for (File f : cimgFiles()) cimgRemove(f.getName());
+        }
+
+        @JavascriptInterface
+        public void galDelete(final String id) {
+            if (galOk(id)) galRemove(id);
+        }
+
+        // ---- Зашифрованное хранилище для быстрых фраз и замен ----
+        @JavascriptInterface
+        public String dataLoad(final String name) { return dataStore(name) == null ? "" : dataStore(name).read(); }
+
+        @JavascriptInterface
+        public boolean dataSave(final String name, final String json) {
+            ClipStore s = dataStore(name);
+            return s != null && s.write(json);
+        }
+
+        // ---- Курсор по пробелу и парные знаки ----
+        @JavascriptInterface
+        public void moveCursor(final int dir) {
+            ui.post(() -> {
+                if (secure) return;
+                sendDownUpKeyEvents(dir < 0 ? KeyEvent.KEYCODE_DPAD_LEFT : KeyEvent.KEYCODE_DPAD_RIGHT);
+            });
+        }
+
+        // Вставляет открывающий и закрывающий знак, курсор остаётся между ними. Выделенный текст оборачивается.
+        @JavascriptInterface
+        public void pair(final String open, final String close) {
+            ui.post(() -> {
+                if (secure) return;
+                InputConnection c = getCurrentInputConnection();
+                if (c == null) return;
+                c.beginBatchEdit();
+                try {
+                    CharSequence sel = c.getSelectedText(0);
+                    if (sel != null && sel.length() > 0) {
+                        c.commitText(open + sel + close, 1);
+                    } else {
+                        c.commitText(open, 1);
+                        c.commitText(close, 0);
+                    }
+                } finally {
+                    c.endBatchEdit();
+                }
             });
         }
 

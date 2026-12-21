@@ -21,9 +21,16 @@ import javax.crypto.spec.GCMParameterSpec;
 final class ClipStore {
     private static final String ALIAS = "glyphclip";
     private final File file;
+    private final String name;
 
     ClipStore(Context context) {
-        file = new File(context.getFilesDir(), "clip.dat");
+        this(context, "clip");
+    }
+
+    /** Отдельный зашифрованный файл name.dat (тот же ключ Keystore). */
+    ClipStore(Context context, String name) {
+        this.name = name;
+        file = new File(context.getFilesDir(), name + ".dat");
     }
 
     private SecretKey key() throws Exception {
@@ -55,7 +62,7 @@ final class ClipStore {
             cipher.init(Cipher.DECRYPT_MODE, key(), new GCMParameterSpec(128, Arrays.copyOf(all, 12)));
             return new String(cipher.doFinal(all, 12, all.length - 12), "UTF-8");
         } catch (Exception e) {
-            file.renameTo(new File(file.getParentFile(), "clip.dat.bad"));
+            file.renameTo(new File(file.getParentFile(), name + ".dat.bad"));
             return "";
         }
     }
@@ -67,7 +74,7 @@ final class ClipStore {
             cipher.init(Cipher.ENCRYPT_MODE, key());
             byte[] iv = cipher.getIV();
             byte[] data = cipher.doFinal(json.getBytes("UTF-8"));
-            File tmp = new File(file.getParentFile(), "clip.tmp");
+            File tmp = new File(file.getParentFile(), name + ".tmp");
             try (FileOutputStream out = new FileOutputStream(tmp)) {
                 out.write(iv);
                 out.write(data);
