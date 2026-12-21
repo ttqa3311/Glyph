@@ -173,6 +173,7 @@ body.ime .k{padding-top:calc(1.9vh*var(--gp,1));padding-bottom:calc(1.9vh*var(--
 #sug.on{display:flex}
 #sug button{flex:1 1 0;min-width:0;height:74%;border:0;border-radius:calc(44*var(--u));background:var(--key);color:var(--tx);font:calc(48*var(--u)*var(--fs,1)) system-ui,sans-serif;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding:0 calc(14*var(--u))}
 #sug button.first{background:var(--ac);color:#fff}
+#sug.many button{font-size:calc(42*var(--u)*var(--fs,1));padding:0 calc(6*var(--u))}
 :root.glass #sug{background:transparent}
 :root.glass #sug button{background:linear-gradient(135deg,#ffffff38,#ffffff0d 40%,#ffffff2b);box-shadow:inset 0 0 0 1px #ffffff1f,inset 2px 2px 1px -1.5px #ffffffd9}
 :root.glass #sug button.first{background:linear-gradient(135deg,#ffffff55,#0000 60%),var(--ac)}
@@ -207,6 +208,7 @@ body.ime .k{padding-top:calc(1.9vh*var(--gp,1));padding-bottom:calc(1.9vh*var(--
 #ed input.hs{-webkit-appearance:none;appearance:none;height:16px;border-radius:8px;background:var(--tr);margin:4px 0}
 #ed input.hs::-webkit-slider-thumb{-webkit-appearance:none;width:22px;height:22px;border-radius:50%;background:#fff;box-shadow:0 0 0 2px #0007}
 #ed .cpick{display:flex;flex-direction:column;gap:2px}
+#ed .srcgrid{grid-template-columns:repeat(3,1fr);padding:2px 0;overflow:visible}
 #ed .cpv{height:26px;border-radius:10px;display:flex;align-items:center;justify-content:center;font:600 12px system-ui,sans-serif;box-shadow:inset 0 0 0 1px #8886}
 #ed .pregrid .pre{width:56px;height:56px;padding:0;border-radius:12px;border:0;overflow:hidden;background:repeating-conic-gradient(#8884 0 25%,#0000 0 50%) 0 0/12px 12px,var(--key);position:relative}
 #ed .pre canvas{width:100%;height:100%;display:block}
@@ -259,6 +261,8 @@ body.ime .k{padding-top:calc(1.9vh*var(--gp,1));padding-bottom:calc(1.9vh*var(--
 #sug .er::-webkit-scrollbar{display:none}
 #sug .er button{flex:0 0 auto;width:auto;min-width:calc(112*var(--u));height:100%;border-radius:calc(30*var(--u));background:none;font-size:calc(76*var(--u)*var(--fs,1));padding:0 calc(6*var(--u))}
 #sug .er .none{color:var(--sub);font:calc(40*var(--u)) system-ui,sans-serif;padding:0 calc(10*var(--u));white-space:nowrap}
+#sug .mxtune{position:relative;flex:0 0 12%!important;height:78%;border-radius:calc(40*var(--u))!important;background:var(--ac)!important;color:#fff;font-size:20px!important;box-shadow:inset 0 0 0 2px #ffffff55}
+#sug .mxtune i{position:absolute;right:0;top:-3px;font-style:normal;font-size:17px;line-height:1}
 #sug .eclose{flex:0 0 auto!important;width:calc(110*var(--u));padding:0!important}
 :root.glass #sug .eq{background:linear-gradient(135deg,#ffffff38,#ffffff0d 40%,#ffffff2b);box-shadow:inset 0 0 0 1px #ffffff1f}
 :root.glass #sug .er button{background:none;box-shadow:none}
@@ -575,7 +579,7 @@ function backspace(){
   if(a===b&&a){const seg=window.Intl&&Intl.Segmenter?[...new Intl.Segmenter().segment(o.value.slice(0,a))].pop().segment:[...o.value.slice(0,a)].pop();a-=seg.length}
   o.setRangeText('',a,b,'end');o.focus();demoCaps();
 }
-function enter(){if(esearch){exitEsearch(false);return}if(cap){if(cap.multi)capAdd('\n');else capDone();return}if(opt.repl&&!secure)tryRepl('');lastRepl=null;learn(curWord);sugClear();native?native.enter():commit('\n')}
+function enter(){if(esearch){exitEsearch(false);return}if(cap){if(cap.multi)capAdd('\n');else capDone();return}if(opt.repl&&!secure)tryRepl('');lastRepl=null;learn(curWord);prevW='';sugClear();native?native.enter():commit('\n')}
 function paste(){
   if(native){native.paste();return}
   const fail=()=>{$('out').placeholder='Браузер не разрешает вставку из буфера'};
@@ -646,17 +650,33 @@ function drawEs(){
   const q=el('div',null,'eq'+(eq?'':' ph'));q.appendChild(el('span','🔍 '+(eq?eq.slice(-14):'Напишите слово')));
   const rs=el('div',null,'er'),list=eFind(eq);
   if(!list.length)rs.appendChild(el('span','Ничего не найдено','none'));
-  list.forEach(em0=>{const em=skinApply(em0),b=el('button',em);b.onclick=()=>{buzz();tick(0);typing=true;commitField(em);typing=false};rs.appendChild(b)});
+  list.forEach(em0=>{
+    const em=skinApply(em0),b=el('button',em);let t,fired=false;
+    b.onpointerdown=()=>{fired=false;if(opt.sticker&&!secure)t=setTimeout(()=>{fired=true;buzz();sendSticker(em)},450)};
+    const stop=()=>clearTimeout(t);b.onpointerup=stop;b.onpointercancel=b.onpointerleave=stop;
+    b.oncontextmenu=e=>e.preventDefault();
+    b.onclick=()=>{if(fired){fired=false;return}buzz();tick(0);typing=true;commitField(em);typing=false};
+    rs.appendChild(b)});
   const x=el('button','✕','eclose');x.onclick=()=>{buzz();exitEsearch(true)};
   e.append(q,rs,x);
 }
 
 /* ---------- подсказки слов ---------- */
-const WORDS={ru:["и", "в", "не", "на", "я", "быть", "он", "с", "что", "а", "по", "это", "она", "этот", "к", "но", "они", "мы", "как", "из", "у", "который", "то", "за", "свой", "весь", "год", "от", "так", "о", "для", "ты", "же", "все", "тот", "мочь", "вы", "человек", "такой", "его", "только", "или", "ещё", "бы", "себя", "один", "уже", "до", "время", "если", "сам", "когда", "другой", "вот", "говорить", "наш", "мой", "знать", "стать", "при", "чтобы", "дело", "жизнь", "кто", "первый", "очень", "два", "день", "её", "новый", "рука", "даже", "во", "со", "раз", "где", "там", "под", "можно", "ну", "какой", "после", "их", "работа", "без", "самый", "потом", "надо", "хотеть", "ли", "слово", "идти", "большой", "должен", "место", "имя", "несколько", "ничего", "привет", "здравствуйте", "пока", "спасибо", "пожалуйста", "хорошо", "плохо", "давай", "давайте", "можешь", "можете", "сегодня", "завтра", "вчера", "сейчас", "потому", "почему", "поэтому", "которая", "которое", "которые", "конечно", "наверное", "может", "будет", "была", "были", "было", "есть", "нет", "да", "нужно", "нужна", "нужен", "могу", "хочу", "хотел", "хотела", "знаю", "думаю", "понял", "поняла", "сказал", "сказала", "сделал", "сделала", "скажи", "скажите", "смотри", "посмотри", "напиши", "напишу", "позвони", "позвоню", "приходи", "приду", "пришёл", "пришла", "иду", "еду", "дома", "домой", "работе", "работу", "школа", "школе", "учиться", "учёба", "друг", "друзья", "подруга", "девушка", "парень", "мама", "папа", "брат", "сестра", "семья", "ребёнок", "дети", "любовь", "люблю", "скучаю", "целую", "обнимаю", "добрый", "вечер", "утро", "ночь", "доброе", "утра", "вечера", "ночи", "через", "перед", "между", "около", "вокруг", "против", "вместо", "кроме", "также", "тоже", "слишком", "совсем", "почти", "всегда", "никогда", "иногда", "часто", "редко", "снова", "опять", "тогда", "здесь", "туда", "оттуда", "сюда", "отсюда", "везде", "нигде", "куда", "откуда", "зачем", "сколько", "какая", "какие", "какое", "какого", "каким", "чего", "чему", "чем", "кого", "кому", "комуто", "тебя", "тебе", "тобой", "меня", "мне", "мной", "нас", "нам", "нами", "вас", "вам", "вами", "него", "ему", "ним", "неё", "ней", "них", "им", "ними", "нашей", "нашего", "вашего", "твой", "твоя", "твоё", "твои", "моя", "моё", "мои", "свои", "своя", "своё", "деньги", "денег", "рубль", "рублей", "цена", "стоит", "купить", "купил", "продать", "оплата", "оплатил", "заказ", "заказать", "доставка", "адрес", "телефон", "номер", "сообщение", "сообщения", "написать", "ответить", "ответ", "вопрос", "вопросы", "проблема", "проблемы", "решение", "решить", "помощь", "помочь", "помогите", "извините", "извини", "прости", "простите", "ладно", "окей", "отлично", "супер", "класс", "круто", "нормально", "неплохо", "ужасно", "странно", "интересно", "смешно", "грустно", "весело", "страшно", "жаль", "рад", "рада", "готов", "готова", "согласен", "согласна", "уверен", "уверена", "понятно", "ясно", "точно", "верно", "правильно", "неправильно", "возможно", "невозможно", "важно", "нельзя", "надеюсь", "верю", "хотелось", "получится", "получилось", "встретиться", "встреча", "увидимся", "увидеться", "созвониться", "позже", "скоро", "сразу", "быстро", "медленно", "долго", "недолго", "вместе", "отдельно", "просто", "сложно", "легко", "трудно", "будьте", "будешь", "будете", "будем"],en:["the", "be", "to", "of", "and", "a", "in", "that", "have", "i", "it", "for", "not", "on", "with", "he", "as", "you", "do", "at", "this", "but", "his", "by", "from", "they", "we", "say", "her", "she", "or", "an", "will", "my", "one", "all", "would", "there", "their", "what", "so", "up", "out", "if", "about", "who", "get", "which", "go", "me", "when", "make", "can", "like", "time", "no", "just", "him", "know", "take", "people", "into", "year", "your", "good", "some", "could", "them", "see", "other", "than", "then", "now", "look", "only", "come", "its", "over", "think", "also", "back", "after", "use", "two", "how", "our", "work", "first", "well", "way", "even", "new", "want", "because", "any", "these", "give", "day", "most", "us", "is", "are", "was", "were", "been", "has", "had", "did", "said", "am", "im", "ill", "ive", "dont", "cant", "wont", "didnt", "doesnt", "isnt", "wasnt", "arent", "hello", "hi", "hey", "thanks", "thank", "please", "sorry", "okay", "ok", "yes", "yeah", "maybe", "sure", "great", "nice", "cool", "awesome", "today", "tomorrow", "yesterday", "tonight", "morning", "evening", "night", "soon", "later", "again", "always", "never", "often", "really", "very", "much", "more", "many", "each", "every", "before", "between", "through", "during", "without", "within", "against", "around", "another", "something", "nothing", "everything", "anything", "someone", "everyone", "anyone", "somewhere", "everywhere", "where", "why", "whose", "whom", "while", "whether", "although", "though", "unless", "until", "since", "however", "therefore", "message", "messages", "call", "phone", "number", "address", "email", "send", "sent", "write", "wrote", "read", "reading", "talk", "talking", "speak", "meeting", "meet", "weekend", "monday", "tuesday", "wednesday", "thursday", "friday", "saturday", "sunday", "january", "february", "march", "april", "may", "june", "july", "august", "september", "october", "november", "december", "love", "need", "help", "feel", "believe", "hope", "wish", "wait", "waiting", "going", "gonna", "wanna", "gotta", "came", "coming", "saw", "seen", "looked", "looking", "find", "found", "keep", "kept", "tell", "told", "ask", "asked", "try", "tried", "worked", "working", "play", "played", "playing", "eat", "ate", "drink", "drank", "sleep", "slept", "home", "house", "school", "office", "street", "city", "country", "world", "family", "friend", "friends", "mother", "father", "brother", "sister", "child", "children", "man", "woman", "boy", "girl", "life", "money", "price", "pay", "paid", "buy", "bought", "sell", "sold", "order", "delivery", "problem", "question", "answer", "reason", "idea", "thing", "things", "place", "point", "part", "group", "system", "program", "company", "government", "right", "left", "high", "low", "long", "short", "big", "small", "large", "little", "old", "young", "early", "late", "important", "possible", "different", "same", "next", "last", "best", "better", "worse", "worst"]};
+const WORDS={"ru": ["и", "в", "не", "на", "я", "быть", "он", "с", "что", "а", "по", "это", "она", "этот", "к", "но", "они", "мы", "как", "из", "у", "который", "то", "за", "свой", "весь", "год", "от", "так", "о", "для", "ты", "же", "все", "тот", "мочь", "вы", "человек", "такой", "его", "только", "или", "ещё", "бы", "себя", "один", "уже", "до", "время", "если", "сам", "когда", "другой", "вот", "говорить", "наш", "мой", "знать", "стать", "при", "чтобы", "дело", "жизнь", "кто", "первый", "очень", "два", "день", "её", "новый", "рука", "даже", "во", "со", "раз", "где", "там", "под", "можно", "ну", "какой", "после", "их", "работа", "без", "самый", "потом", "надо", "хотеть", "ли", "слово", "идти", "большой", "должен", "место", "имя", "несколько", "ничего", "привет", "здравствуйте", "пока", "спасибо", "пожалуйста", "хорошо", "плохо", "давай", "давайте", "можешь", "можете", "сегодня", "завтра", "вчера", "сейчас", "потому", "почему", "поэтому", "которая", "которое", "которые", "конечно", "наверное", "может", "будет", "была", "были", "было", "есть", "нет", "да", "нужно", "нужна", "нужен", "могу", "хочу", "хотел", "хотела", "знаю", "думаю", "понял", "поняла", "сказал", "сказала", "сделал", "сделала", "скажи", "скажите", "смотри", "посмотри", "напиши", "напишу", "позвони", "позвоню", "приходи", "приду", "пришёл", "пришла", "иду", "еду", "дома", "домой", "работе", "работу", "школа", "школе", "учиться", "учёба", "друг", "друзья", "подруга", "девушка", "парень", "мама", "папа", "брат", "сестра", "семья", "ребёнок", "дети", "любовь", "люблю", "скучаю", "целую", "обнимаю", "добрый", "вечер", "утро", "ночь", "доброе", "утра", "вечера", "ночи", "через", "перед", "между", "около", "вокруг", "против", "вместо", "кроме", "также", "тоже", "слишком", "совсем", "почти", "всегда", "никогда", "иногда", "часто", "редко", "снова", "опять", "тогда", "здесь", "туда", "оттуда", "сюда", "отсюда", "везде", "нигде", "куда", "откуда", "зачем", "сколько", "какая", "какие", "какое", "какого", "каким", "чего", "чему", "чем", "кого", "кому", "комуто", "тебя", "тебе", "тобой", "меня", "мне", "мной", "нас", "нам", "нами", "вас", "вам", "вами", "него", "ему", "ним", "неё", "ней", "них", "им", "ними", "нашей", "нашего", "вашего", "твой", "твоя", "твоё", "твои", "моя", "моё", "мои", "свои", "своя", "своё", "деньги", "денег", "рубль", "рублей", "цена", "стоит", "купить", "купил", "продать", "оплата", "оплатил", "заказ", "заказать", "доставка", "адрес", "телефон", "номер", "сообщение", "сообщения", "написать", "ответить", "ответ", "вопрос", "вопросы", "проблема", "проблемы", "решение", "решить", "помощь", "помочь", "помогите", "извините", "извини", "прости", "простите", "ладно", "окей", "отлично", "супер", "класс", "круто", "нормально", "неплохо", "ужасно", "странно", "интересно", "смешно", "грустно", "весело", "страшно", "жаль", "рад", "рада", "готов", "готова", "согласен", "согласна", "уверен", "уверена", "понятно", "ясно", "точно", "верно", "правильно", "неправильно", "возможно", "невозможно", "важно", "нельзя", "надеюсь", "верю", "хотелось", "получится", "получилось", "встретиться", "встреча", "увидимся", "увидеться", "созвониться", "позже", "скоро", "сразу", "быстро", "медленно", "долго", "недолго", "вместе", "отдельно", "просто", "сложно", "легко", "трудно", "будьте", "будешь", "будете", "будем", "здравствуй", "спокойной", "свидания", "благодарю", "здорово", "прекрасно", "замечательно", "договорились", "знаешь", "знаете", "помню", "помнишь", "думаешь", "думал", "считаю", "вероятно", "кстати", "вообще", "итак", "значит", "хотя", "однако", "зато", "либо", "ни", "дела", "делаешь", "делаете", "делал", "делала", "делать", "сделать", "сделаю", "сделаем", "сделаешь", "пойдём", "пойдем", "пойду", "идёшь", "придёшь", "приезжай", "приеду", "приедешь", "приехал", "приехала", "едем", "едешь", "ехать", "послезавтра", "позавчера", "раньше", "сначала", "затем", "обычно", "минуту", "минутку", "секунду", "минут", "часов", "часа", "времени", "неделю", "неделе", "недели", "месяц", "месяца", "года", "лет", "годы", "утром", "днём", "вечером", "ночью", "чей", "чья", "чьё", "чьи", "каждый", "каждая", "всех", "всем", "всё", "всего", "никто", "никого", "никуда", "нечего", "некому", "мною", "тобою", "нём", "ей", "оно", "ими", "себе", "собой", "моего", "моей", "моему", "моим", "моих", "твоего", "твоей", "наша", "наше", "наши", "ваш", "ваша", "ваше", "ваши", "своего", "эта", "эти", "этого", "этой", "этому", "этим", "этих", "та", "те", "того", "той", "тому", "тем", "тех", "такая", "такое", "такие", "такого", "таких", "вся", "самая", "самое", "самые", "другая", "другое", "другие", "другого", "другим", "сама", "само", "сами", "люди", "людей", "людям", "человека", "друга", "друзей", "подруги", "семьи", "родители", "мамы", "маме", "папы", "папе", "сын", "дочь", "детей", "ребята", "ребят", "мужчина", "женщина", "муж", "жена", "любимый", "любимая", "дорогой", "дорогая", "милый", "милая", "дом", "дому", "квартира", "квартиру", "комната", "кухня", "работать", "работаю", "работаешь", "работает", "работаем", "работали", "университет", "институт", "учусь", "урок", "занятия", "экзамен", "экзамены", "город", "городе", "страна", "страны", "страну", "россия", "москва", "улица", "улице", "магазин", "магазине", "рынок", "кафе", "ресторан", "больница", "аптека", "вокзал", "аэропорт", "метро", "автобус", "машина", "машину", "поезд", "самолёт", "такси", "дорога", "дорогу", "телефона", "телефоне", "звонок", "позвонить", "звонить", "звонишь", "сообщить", "пишу", "пишешь", "пишет", "писал", "писала", "ответь", "отвечай", "отвечаю", "смотреть", "смотрю", "смотришь", "смотрел", "видел", "видела", "вижу", "видишь", "видим", "слышу", "слышишь", "слышал", "слушай", "слушать", "говори", "говорю", "говоришь", "говорит", "говорил", "говорила", "сказать", "скажу", "скажешь", "спросить", "спрашиваю", "спрашивай", "объяснить", "объясни", "расскажи", "рассказать", "расскажу", "рассказал", "хочешь", "хотите", "хотим", "хотят", "можем", "могут", "мог", "могла", "должна", "должны", "нужны", "необходимо", "придётся", "пришлось", "получить", "получил", "получила", "узнать", "узнал", "узнала", "узнаю", "понимать", "понять", "понимаю", "понимаешь", "помоги", "помогу", "помогает", "попросить", "прошу", "просишь", "просил", "просила", "дать", "дай", "дам", "дашь", "даёт", "дал", "дала", "взять", "возьми", "возьму", "взял", "взяла", "брать", "беру", "берёшь", "покупать", "куплю", "купила", "покупаю", "платить", "заплатить", "заплатил", "рубля", "цены", "стоимость", "бесплатно", "дорого", "дёшево", "ем", "ешь", "ел", "кушать", "поесть", "поем", "завтрак", "обед", "ужин", "еда", "еды", "хлеб", "молоко", "вода", "воды", "чай", "кофе", "сок", "пиво", "вино", "мясо", "рыба", "курица", "овощи", "фрукты", "яблоко", "сахар", "соль", "суп", "каша", "пицца", "вкусно", "голодный", "голодна", "жрать", "пить", "пью", "пьёшь", "выпить", "спать", "сплю", "спишь", "спал", "спала", "проснулся", "проснулась", "устал", "устала", "усталость", "болеть", "болит", "болею", "болеешь", "заболел", "заболела", "здоровье", "врач", "доктор", "лечение", "таблетки", "температура", "кашель", "насморк", "голова", "голову", "горло", "спина", "руки", "руку", "нога", "ноги", "ногу", "глаза", "глаз", "лицо", "сердце", "любить", "любишь", "любит", "любил", "любила", "нравится", "нравлюсь", "нравишься", "скучаешь", "скучал", "скучала", "ждать", "жду", "ждёшь", "ждал", "ждала", "верить", "веришь", "надеяться", "переживаю", "волноваться", "волнуюсь", "беспокоиться", "боюсь", "бояться", "радоваться", "счастлив", "счастлива", "счастье", "грустить", "грусть", "печально", "смеяться", "смеюсь", "улыбка", "плакать", "плачу", "злой", "злюсь", "злиться", "обидно", "обиделся", "обиделась", "игра", "игры", "играть", "играю", "играешь", "играл", "поиграть", "фильм", "фильмы", "кино", "сериал", "музыка", "музыку", "песня", "песни", "петь", "пою", "книга", "книги", "читать", "читаю", "читаешь", "читал", "прочитал", "прочитала", "фото", "фотография", "видео", "картинка", "картинки", "интернет", "сеть", "сайт", "приложение", "программа", "компьютер", "ноутбук", "экран", "клавиатура", "мышь", "файл", "файлы", "папка", "почта", "письмо", "пароль", "логин", "аккаунт", "профиль", "правда", "неправда", "ложь", "неужели", "действительно", "серьёзно", "шутка", "шучу", "шутишь", "прикол", "жесть", "капец", "блин", "блина", "ужас", "кошмар", "ништяк", "норм", "ок", "оки", "ага", "угу", "неа", "нуу", "ой", "ах", "ох", "эх", "большая", "большое", "большие", "маленький", "маленькая", "маленькое", "маленькие", "новая", "новое", "новые", "старый", "старая", "старое", "старые", "хороший", "хорошая", "хорошее", "хорошие", "плохой", "плохая", "плохое", "плохие", "красивый", "красивая", "красивое", "красивые", "первая", "первое", "второй", "вторая", "третий", "последний", "последняя", "следующий", "следующая", "следующее", "одна", "одно", "две", "три", "четыре", "пять", "шесть", "семь", "восемь", "девять", "десять", "двадцать", "тридцать", "сорок", "пятьдесят", "сто", "тысяча", "миллион", "много", "мало", "немного", "столько", "половина", "треть", "пара", "раза", "разы", "вдвоём", "одному", "понедельник", "вторник", "среда", "среду", "четверг", "пятница", "пятницу", "суббота", "субботу", "воскресенье", "январь", "февраль", "март", "апрель", "май", "июнь", "июль", "август", "сентябрь", "октябрь", "ноябрь", "декабрь", "зима", "зимой", "весна", "весной", "лето", "летом", "осень", "осенью", "погода", "дождь", "снег", "солнце", "тепло", "холодно", "жарко", "ветер", "ко", "об", "обо", "про", "над", "вдоль", "среди", "ради", "благодаря", "ведь", "вон", "тут", "всюду", "дальше", "ближе", "выше", "ниже", "лучше", "хуже", "больше", "меньше", "жизни", "смерть", "мир", "мира", "миру", "война", "делу", "дел", "вещь", "вещи", "места", "месте", "путь", "причина", "решил", "решила", "решаю", "вариант", "варианты", "идея", "идеи", "план", "планы", "цель", "результат", "пример", "смысл", "правило", "история", "истории", "новости", "новость", "тема", "темы", "подожди", "подождите", "подожду", "ждите", "стой", "стоп", "хватит", "перестань", "прекрати", "успокойся", "волнуйся", "переживай", "равно", "буду", "получается", "встретимся", "встретил", "встретила", "увидеть", "увижу", "гулять", "гуляем", "погулять", "отдыхать", "отдых", "отпуск", "выходной", "выходные", "праздник", "праздники", "рождения", "поздравляю", "поздравить", "подарок", "подарки", "сюрприз", "вечеринка", "свадьба", "начать", "начинай", "начинаем", "начал", "начала", "закончить", "закончил", "закончила", "кончить", "продолжать", "продолжай", "остановиться", "остаться", "остаюсь", "останусь", "оставить", "оставь", "оставил", "вернуться", "вернусь", "вернулся", "вернулась", "вернуть", "верни", "забыть", "забыл", "забыла", "забудь", "помнить", "напомни", "напомнить", "открыть", "открой", "открыл", "закрыть", "закрой", "закрыл", "включить", "включи", "выключить", "выключи", "отправить", "отправь", "отправил", "отправила", "отправлю", "прислать", "пришли", "пришлю", "скинь", "скинуть", "скинул", "кинь", "переслать", "переведи", "перевести", "перевод"], "en": ["the", "be", "to", "of", "and", "a", "in", "that", "have", "i", "it", "for", "not", "on", "with", "he", "as", "you", "do", "at", "this", "but", "his", "by", "from", "they", "we", "say", "her", "she", "or", "an", "will", "my", "one", "all", "would", "there", "their", "what", "so", "up", "out", "if", "about", "who", "get", "which", "go", "me", "when", "make", "can", "like", "time", "no", "just", "him", "know", "take", "people", "into", "year", "your", "good", "some", "could", "them", "see", "other", "than", "then", "now", "look", "only", "come", "its", "over", "think", "also", "back", "after", "use", "two", "how", "our", "work", "first", "well", "way", "even", "new", "want", "because", "any", "these", "give", "day", "most", "us", "is", "are", "was", "were", "been", "has", "had", "did", "said", "am", "im", "ill", "ive", "dont", "cant", "wont", "didnt", "doesnt", "isnt", "wasnt", "arent", "hello", "hi", "hey", "thanks", "thank", "please", "sorry", "okay", "ok", "yes", "yeah", "maybe", "sure", "great", "nice", "cool", "awesome", "today", "tomorrow", "yesterday", "tonight", "morning", "evening", "night", "soon", "later", "again", "always", "never", "often", "really", "very", "much", "more", "many", "each", "every", "before", "between", "through", "during", "without", "within", "against", "around", "another", "something", "nothing", "everything", "anything", "someone", "everyone", "anyone", "somewhere", "everywhere", "where", "why", "whose", "whom", "while", "whether", "although", "though", "unless", "until", "since", "however", "therefore", "message", "messages", "call", "phone", "number", "address", "email", "send", "sent", "write", "wrote", "read", "reading", "talk", "talking", "speak", "meeting", "meet", "weekend", "monday", "tuesday", "wednesday", "thursday", "friday", "saturday", "sunday", "january", "february", "march", "april", "may", "june", "july", "august", "september", "october", "november", "december", "love", "need", "help", "feel", "believe", "hope", "wish", "wait", "waiting", "going", "gonna", "wanna", "gotta", "came", "coming", "saw", "seen", "looked", "looking", "find", "found", "keep", "kept", "tell", "told", "ask", "asked", "try", "tried", "worked", "working", "play", "played", "playing", "eat", "ate", "drink", "drank", "sleep", "slept", "home", "house", "school", "office", "street", "city", "country", "world", "family", "friend", "friends", "mother", "father", "brother", "sister", "child", "children", "man", "woman", "boy", "girl", "life", "money", "price", "pay", "paid", "buy", "bought", "sell", "sold", "order", "delivery", "problem", "question", "answer", "reason", "idea", "thing", "things", "place", "point", "part", "group", "system", "program", "company", "government", "right", "left", "high", "low", "long", "short", "big", "small", "large", "little", "old", "young", "early", "late", "important", "possible", "different", "same", "next", "last", "best", "better", "worse", "worst", "excuse", "welcome", "goodbye", "bye", "afternoon", "less", "least", "few", "both", "either", "neither", "others", "such", "mine", "myself", "yours", "yourself", "himself", "hers", "herself", "itself", "ours", "ourselves", "theirs", "themselves", "being", "having", "does", "done", "doing", "shall", "should", "might", "must", "ought", "needs", "needed", "wants", "wanted", "likes", "liked", "loves", "loved", "hate", "hates", "goes", "went", "gone", "comes", "gets", "got", "getting", "gives", "gave", "given", "giving", "takes", "took", "taken", "taking", "makes", "made", "making", "says", "saying", "tells", "telling", "asks", "asking", "knows", "knew", "known", "knowing", "thinks", "thought", "thinking", "sees", "seeing", "looks", "finds", "finding", "uses", "used", "using", "works", "calls", "called", "calling", "tries", "trying", "feels", "felt", "feeling", "leave", "leaves", "leaving", "put", "puts", "keeps", "let", "lets", "begin", "begins", "began", "start", "starts", "started", "stop", "stops", "stopped", "helps", "helped", "show", "shows", "showed", "hear", "hears", "heard", "plays", "run", "runs", "ran", "move", "moves", "moved", "live", "lives", "lived", "believes", "bring", "brings", "brought", "happen", "happens", "happened", "writes", "written", "sit", "sits", "sat", "stand", "stands", "stood", "lose", "loses", "lost", "pays", "meets", "met", "include", "includes", "continue", "set", "learn", "learns", "learned", "change", "changes", "changed", "lead", "leads", "led", "understand", "understands", "understood", "watch", "watches", "watched", "follow", "follows", "followed", "above", "almost", "alone", "along", "already", "among", "away", "behind", "below", "bit", "down", "else", "enough", "ever", "far", "front", "further", "here", "inside", "instead", "near", "nobody", "none", "nor", "off", "once", "onto", "own", "perhaps", "quite", "rather", "sometimes", "still", "those", "thus", "together", "too", "under", "upon", "whole", "yet", "person", "men", "women", "son", "daughter", "husband", "wife", "baby", "room", "kitchen", "door", "window", "table", "chair", "bed", "town", "road", "car", "bus", "train", "plane", "ticket", "airport", "station", "hotel", "restaurant", "cafe", "shop", "store", "market", "bank", "hospital", "class", "teacher", "student", "university", "college", "job", "business", "cost", "free", "cheap", "expensive", "text", "name", "word", "sentence", "plan", "result", "example", "story", "news", "week", "month", "hour", "minute", "second", "moment", "water", "food", "coffee", "tea", "breakfast", "lunch", "dinner", "music", "movie", "film", "game", "book", "picture", "photo", "video", "song", "party", "birthday", "holiday", "vacation", "trip", "travel", "weather", "rain", "snow", "sun", "cold", "hot", "warm", "bad", "fine", "amazing", "wonderful", "terrible", "awful", "beautiful", "happy", "sad", "angry", "tired", "hungry", "thirsty", "busy", "ready", "glad", "afraid", "wrong", "true", "false", "easy", "hard", "difficult", "simple", "impossible", "special", "serious", "funny", "interesting", "boring", "strange", "normal", "sick", "healthy", "yep", "nope", "probably", "definitely", "certainly", "absolutely", "actually", "basically", "honestly", "seriously", "literally", "totally", "exactly", "anyway", "besides", "meanwhile", "otherwise", "unfortunately", "fortunately", "luckily", "hopefully", "obviously", "apparently", "congratulations", "congrats", "cheers", "regards", "sincerely", "appreciate", "appreciated", "apologize", "forgive", "agree", "disagree", "remember", "forget", "miss", "missed", "hurry", "whatever", "whenever", "wherever", "whoever", "password", "username", "login", "account", "profile", "settings", "download", "upload", "install", "update", "delete", "save", "receive", "open", "close", "click", "press", "search", "share", "subscribe", "notification", "notifications"]};
 let learned=load('learned',{});if(Array.isArray(learned))learned={};
+let bg=load('bigrams',{});if(Array.isArray(bg))bg={};
+let prevW='',sugNext=false;
+const NEXT={
+ru:{"привет":["как","!","друг"],"здравствуйте":["как","меня","подскажите"],"как":["дела","ты","у","это","там"],"дела":["у","как","?"],"что":["ты","делаешь","там","то","случилось"],"ты":["где","что","как","можешь","уже","сегодня"],"вы":["можете","уже","где","не"],"я":["не","тебя","уже","буду","хочу","могу","думаю","тоже"],"мы":["с","можем","уже","будем","не"],"не":["знаю","могу","хочу","буду","надо","понимаю","нужно","получается"],"что-то":["не","я","мне"],"хочу":["сказать","тебя","узнать","купить","спать","есть"],"могу":["сказать","тебе","сделать","позвонить"],"можешь":["мне","помочь","позвонить","прислать","сказать"],"можно":["мне","я","тебя","узнать","спросить"],"спасибо":["за","большое","тебе","огромное"],"большое":["спасибо","дело"],"пожалуйста":["не","скажи","помоги"],"добрый":["день","вечер"],"доброе":["утро"],"спокойной":["ночи"],"до":["свидания","завтра","встречи","вечера","скорого"],"увидимся":["завтра","скоро","вечером"],"сегодня":["вечером","я","мы","будет","не"],"завтра":["я","мы","в","утром","увидимся"],"сейчас":["я","не","буду","приду","позвоню"],"ладно":["я","давай","потом","хорошо"],"давай":["завтра","встретимся","сегодня","потом","созвонимся","я"],"хорошо":["я","давай","спасибо","договорились"],"да":["конечно","я","это","хорошо"],"нет":["я","не","это","спасибо"],"ну":["что","и","ладно","как"],"если":["что","ты","тебе","вы"],"потому":["что"],"чтобы":["я","ты","не","это"],"когда":["ты","будешь","приедешь","у","мы"],"где":["ты","ты","находишься","купить","это"],"почему":["ты","не","так"],"зачем":["ты","тебе","это"],"сколько":["стоит","времени","это","тебе"],"какой":["у","то","ты","день"],"это":["очень","не","было","я","просто","как"],"очень":["рад","хорошо","хочу","жаль","красиво"],"всё":["хорошо","будет","нормально","равно","время","ещё"],"на":["работе","улице","связи","месте","самом","днях"],"в":["городе","магазине","этом","том","гости","школе"],"по":["дороге","поводу","телефону","работе"],"с":["днём","тобой","работы","утра","удовольствием"],"днём":["рождения"],"с-днем":["рождения"],"день":["рождения","добрый","хороший","был"],"позвони":["мне","когда","как"],"напиши":["мне","когда","как"],"жду":["тебя","ответа","звонка"],"скоро":["буду","приеду","приду","увидимся"],"буду":["дома","на","через","позже","ждать"],"приду":["через","домой","в","завтра"],"иду":["домой","на","к","в"],"еду":["домой","на","к","в"],"привет-как":["дела"],"извини":["пожалуйста","что","я","за"],"извините":["пожалуйста","за","что"],"прости":["меня","пожалуйста","за"],"люблю":["тебя","вас","его"],"скучаю":["по","очень"],"думаю":["что","мы","я","надо"],"знаю":["что","я","не","как"],"понимаю":["тебя","что","но"],"вот":["так","это","и","такие"],"так":["и","что","как","я","это"],"тоже":["самое","я","хочу"],"такой":["же","как"],"там":["же","как","все"],"тут":["же","как","есть"],"мне":["нужно","надо","кажется","очень","не","нравится"],"тебе":["нужно","надо","не","нравится","помочь"],"нам":["нужно","надо","не","пора"],"надо":["будет","купить","сделать","ехать","идти"],"нужно":["будет","купить","сделать","мне","ехать"],"давно":["не","я","хотел"],"уже":["почти","давно","не","я","скоро"],"ещё":["раз","не","немного","и","одно"],"только":["что","я","не","ты","сейчас"],"просто":["не","я","так","хотел","спросить"],"всего":["доброго","хорошего","наилучшего","лишь"],"хорошего":["дня","вечера","тебе","отдыха"],"удачи":["тебе","вам","во","всем"],"отлично":["спасибо","я","давай","увидимся"]},
+en:{"i":["am","have","will","think","don't","can","was","love","want","need","would","like"],"you":["are","can","have","will","know","want","need","too"],"we":["are","can","will","have","should","need"],"they":["are","have","were","will","said"],"he":["is","was","has","said","will"],"she":["is","was","has","said","will"],"it":["is","was","will","looks","seems","would"],"the":["same","best","only","first","next","most","other"],"a":["lot","few","little","bit","good","great","new"],"an":["hour","idea","amazing"],"thank":["you"],"thanks":["for","a","so","again"],"how":["are","is","do","much","many","about","long"],"what":["is","are","do","time","about","happened"],"where":["are","is","do","can"],"when":["will","are","do","can","is"],"why":["are","is","do","not","did"],"who":["is","are","was","will"],"do":["you","not","it","we","they","I"],"don't":["know","worry","think","have","want"],"can":["you","i","we","not","be"],"could":["you","be","we","have"],"would":["you","like","be","have","love"],"will":["be","you","do","see","have"],"please":["let","send","call","help","tell"],"let":["me","us","you","know","it"],"me":["know","to","a","too","and"],"see":["you","if","it","what","how"],"good":["morning","night","evening","afternoon","luck","job","idea"],"have":["a","to","you","been","fun","the"],"has":["been","a","the","to"],"had":["a","to","been","the"],"i'm":["not","going","sorry","fine","so","at"],"it's":["a","not","time","ok","fine","good"],"going":["to","on","home","out"],"want":["to","you","a","some"],"need":["to","a","you","some","help"],"like":["to","a","you","that","this"],"love":["you","it","this","to"],"see-you":["later","soon","tomorrow"],"talk":["to","soon","later","about"],"see you":["later"],"on":["my","the","your","a","time","it"],"in":["the","a","my","your","case","time","fact"],"at":["the","home","work","least","all","once"],"to":["be","the","do","go","see","get","me","you"],"for":["the","a","you","me","your","your","now","sure"],"of":["the","course","a","my","your"],"with":["you","me","the","a","your"],"is":["it","there","this","that","not","the","a"],"are":["you","we","they","there","not","the"],"was":["a","the","it","not","just"],"not":["sure","a","the","yet","really","too"],"just":["a","wanted","got","like","to","now"],"so":["much","far","i","you","what","sorry"],"very":["much","good","well","nice","happy"],"see-ya":["soon"],"sorry":["i","for","about","to"],"hello":["there","how","my"],"hi":["there","how","everyone"],"hey":["there","how","guys","what"],"happy":["birthday","new","to","with"],"merry":["christmas"],"best":["wishes","regards","of","friend"],"looking":["forward","for","at","good"],"forward":["to"],"as":["soon","well","much","a"],"soon":["as","i","enough"],"right":["now","away","back","here"],"oh":["my","no","well","yes"],"no":["problem","worries","way","one","thanks","idea"],"yes":["please","i","of","that","it"],"ok":["thanks","i","see","great"],"okay":["thanks","i","see","great"],"later":["today","tonight","this","on","i"],"tonight":["i","we","at"],"tomorrow":["i","we","at","morning"],"today":["i","we","is","was"]}
+};
+const NEXT_NZ=1;
 let learnDirty=0;
 function learn(w){
-  if(!opt.suggest||!w||w.length<3||secure||!/^\p{L}+$/u.test(w))return;
+  if(!opt.suggest||!w||secure||!/^\p{L}+$/u.test(w))return;
+  if(prevW){const bk=prevW+' '+w;bg[bk]=(bg[bk]||0)+1}
+  prevW=w;
+  if(w.length<3){if(++learnDirty>=8){learnDirty=0;learnSave()}return}
   learned[w]=(learned[w]||0)+1;
   if(++learnDirty>=8){learnDirty=0;learnSave()}
 }
@@ -664,45 +684,108 @@ function learnSave(){
   const ks=Object.keys(learned);
   if(ks.length>3000){ks.sort((a,b)=>learned[a]-learned[b]).slice(0,ks.length-2500).forEach(k=>delete learned[k])}
   store('learned',JSON.stringify(learned));
+  const bs=Object.keys(bg);
+  if(bs.length>3000){bs.sort((a,b)=>bg[a]-bg[b]).slice(0,bs.length-2500).forEach(k=>delete bg[k])}
+  store('bigrams',JSON.stringify(bg));
 }
 addEventListener('pagehide',()=>{if(learnDirty){learnDirty=0;learnSave()}});
 function trackWord(c){
   if(/\p{L}/u.test(c)){if(!curWord)wordCap=shift>0;curWord+=c.toLowerCase()}
-  else{learn(curWord);curWord=''}
+  else{learn(curWord);curWord='';if(/[.!?…]/.test(c))prevW=''}
   suggest();
 }
+const nz=t=>t.replace(/ё/g,'е');
+// расстояние Дамерау–Левенштейна с отсечкой
+function dl(a,b,max){
+  const n=a.length,m=b.length;if(Math.abs(n-m)>max)return max+1;
+  let p2=null,p1=Array.from({length:m+1},(_,j)=>j);
+  for(let i=1;i<=n;i++){
+    const c=[i];let mn=i;
+    for(let j=1;j<=m;j++){
+      let v=Math.min(p1[j]+1,c[j-1]+1,p1[j-1]+(a[i-1]===b[j-1]?0:1));
+      if(i>1&&j>1&&a[i-1]===b[j-2]&&a[i-2]===b[j-1])v=Math.min(v,p2[j-2]+1);
+      c[j]=v;if(v<mn)mn=v;
+    }
+    if(mn>max)return max+1;
+    p2=p1;p1=c;
+  }
+  return p1[m];
+}
+const SUG_MAX=4;
 function suggestFor(w){
-  const cyr=/[а-яё]/.test(w),list=cyr?WORDS.ru:WORDS.en,res=[];
-  const mine=Object.keys(learned).filter(k=>k.startsWith(w)&&k!==w&&(/[а-яё]/.test(k)===cyr)).sort((a,b)=>learned[b]-learned[a]);
-  for(const k of mine){if(res.length<3)res.push(k)}
-  for(const k of list){if(res.length>=3)break;if(k.startsWith(w)&&k!==w&&!res.includes(k))res.push(k)}
+  const cyr=/[а-яё]/.test(w),list=cyr?WORDS.ru:WORDS.en,W=nz(w),n=W.length;
+  const same=k=>/[а-яё]/.test(k)===cyr;
+  const mine=Object.keys(learned).filter(k=>same(k)&&k!==w&&nz(k).startsWith(W)).sort((a,b)=>learned[b]-learned[a]);
+  const pre=[];
+  const addPre=k=>{if(!pre.includes(k)&&nz(k)!==W)pre.push(k)};
+  mine.slice(0,2).forEach(addPre);
+  for(const k of list){if(pre.length>=SUG_MAX)break;if(nz(k).startsWith(W))addPre(k)}
+  mine.slice(2).forEach(k=>{if(pre.length<SUG_MAX)addPre(k)});
+  const known=list.includes(w)||learned[w]>1;
+  if(known||n<3||pre.length>0)return pre.slice(0,SUG_MAX);
+  // опечатки: ищем близкие слова (замена, пропуск, лишняя или переставленная буква)
+  const lim=n>=7?2:1,cand=[];
+  const seen=new Set();
+  const test=(k,rank)=>{
+    if(seen.has(k))return;seen.add(k);
+    if(Math.abs(k.length-n)>lim)return;
+    const d=dl(W,nz(k),lim);if(d<=lim)cand.push([d,rank,k]);
+  };
+  list.forEach((k,i)=>test(k,i));
+  Object.keys(learned).forEach(k=>{if(same(k)&&learned[k]>1)test(k,-learned[k])});
+  cand.sort((x,y)=>x[0]-y[0]||x[1]-y[1]);
+  const res=pre.slice();
+  for(const c of cand){if(res.length>=SUG_MAX)break;if(!res.includes(c[2]))res.push(c[2])}
   return res;
+}
+function nextFor(p){
+  const res=[],pre=p+' ';
+  Object.keys(bg).filter(k=>k.startsWith(pre)).sort((a,b)=>bg[b]-bg[a]).forEach(k=>{const x=k.slice(pre.length);if(res.length<SUG_MAX&&!res.includes(x))res.push(x)});
+  for(const x of (NEXT.ru[p]||NEXT.en[p]||[])){if(res.length>=SUG_MAX)break;if(/^\p{L}+$/u.test(x)&&!res.includes(x))res.push(x)}
+  return res;
+}
+// после пробела предлагает следующее слово
+function showNext(){
+  if(!opt.suggest||secure||esearch||cap||font!==0||page!=='abc'||curWord||!prevW)return;
+  const r=nextFor(prevW);
+  if(r.length){sugNext=true;sugList=r;drawSug()}
 }
 function suggest(){
   if(!opt.suggest||secure||esearch||cap||font!==0||page!=='abc'||!curWord){if(sugList.length){sugList=[];drawSug()}return}
   const r=suggestFor(curWord).map(x=>wordCap?x[0].toUpperCase()+x.slice(1):x);
+  sugNext=false;
   if(r.join()!==sugList.join()){sugList=r;drawSug()}
 }
-function sugClear(){curWord='';if(sugList.length){sugList=[];drawSug()}}
+function sugClear(){curWord='';sugNext=false;if(sugList.length){sugList=[];drawSug()}}
 function drawSug(){
   if(esearch){drawEs();return}
   if(cap){drawCap();return}
   if(mixOn&&mixA&&page==='emoji'){drawMix();return}
   const e=$('sug');e.textContent='';e.classList.remove('es');e.classList.toggle('on',sugList.length>0);$('bar').style.visibility=sugList.length?'hidden':'';
+  e.classList.toggle('many',sugList.length>3);
   sugList.forEach((w,i)=>{
-    const b=el('button',w,i===0?'first':'');
+    const b=el('button',w,i===0&&!sugNext?'first':'');
     b.onpointerdown=ev=>{ev.preventDefault();buzz();tick(0);acceptSug(w)};
     e.appendChild(b);
   });
 }
 function acceptSug(w){
+  if(sugNext){
+    // подсказка следующего слова: просто вставляем слово и пробел
+    if(secure)return;
+    learn(w.toLowerCase());
+    typing=false;commit(w+' ');
+    afterLetter=true;letterBeforeSpace=true;lastSpace=Date.now();
+    showNext();
+    return;
+  }
   // в приложении сверяем слово перед курсором: если курсор переехал, ничего не заменяем
   let real=curWord;
   if(native&&native.wordBefore){real=native.wordBefore().toLowerCase();if(real!==curWord){curWord=real;suggest();return}}
   const len=curWord.length;
   learn(w.toLowerCase());
   replaceLast('x'.repeat(len),w+' ');
-  curWord='';sugList=[];drawSug();
+  curWord='';sugList=[];sugNext=false;drawSug();
   afterLetter=true;letterBeforeSpace=true;lastSpace=Date.now();
   if(!native)demoCaps();
 }
@@ -718,7 +801,7 @@ function applyShift(){
 }
 let lastSpace=0, afterLetter=false, letterBeforeSpace=false;
 function moveCur(n){
-  curWord='';lastSpace=0;lastRepl=null;sugClear();
+  curWord='';prevW='';lastSpace=0;lastRepl=null;sugClear();
   const dir=n<0?-1:1;
   for(let i=0;i<Math.abs(n);i++){
     if(native&&native.moveCursor)native.moveCursor(dir);
@@ -746,6 +829,7 @@ function space(){
   const n=Date.now();
   if(opt.dblspace&&letterBeforeSpace&&n-lastSpace<450){replaceLast(' ','. ');lastSpace=0;letterBeforeSpace=false;return}
   commit(' ');letterBeforeSpace=afterLetter;afterLetter=false;lastSpace=n;
+  showNext();
 }
 function type(c){
   if(opt.repl&&!secure&&!cap&&!esearch&&/^[.,!?;:]$/.test(c))tryRepl('');
@@ -1009,13 +1093,14 @@ function edNorm(o){
   o.bg=clampN(o.bg,-1,EDBG.length-1,0)|0;
   o.bgc=o.bgc&&Array.isArray(o.bgc.c)&&o.bgc.c.length&&o.bgc.c.every(c=>typeof c==='string'&&HEX.test(c))?{c:o.bgc.c.slice(0,2),a:clampN(o.bgc.a,0,359,135)|0}:null;
   if(o.bg===-1&&!o.bgc)o.bg=0;
-  o.size=clampN(o.size,30,100,100);o.sw=clampN(o.sw,2,40,14);o.align=clampN(o.align,0,2,1)|0;o.tab=clampN(o.tab,0,5,0)|0;
+  o.size=clampN(o.size,30,100,100);o.sw=clampN(o.sw,2,40,14);o.align=clampN(o.align,0,2,1)|0;o.tab=clampN(o.tab,0,6,0)|0;
   o.sc=(o.sc==='auto'||(typeof o.sc==='string'&&HEX.test(o.sc)))?o.sc:'auto';
   for(const k of ['bold','italic','stroke','shadow'])o[k]=o[k]?1:0;
   if(o.mode!=='photo')o.mode='sticker';
   if(o.mode==='photo'&&!o.bg)o.bg=3;
 }
 edNorm(ed);
+let edSrc=null,edIm=null,edView=null,edPending=false,edPanelRef=null;
 let EDPRE=load('edpre',[]);if(!Array.isArray(EDPRE))EDPRE=[];
 EDPRE=EDPRE.filter(x=>x&&typeof x==='object').slice(0,12);
 const EDPK=['fam','uf','color','cg','bg','bgc','bold','italic','stroke','sw','sc','shadow','align'];
@@ -1060,6 +1145,27 @@ function edGrad(x,cx,cy,w,h,deg,c1,c2){
   const a=deg*Math.PI/180,dx=Math.cos(a),dy=Math.sin(a),L=(Math.abs(dx)*w+Math.abs(dy)*h)/2;
   const g=x.createLinearGradient(cx-dx*L,cy-dy*L,cx+dx*L,cy+dy*L);g.addColorStop(0,c1);g.addColorStop(1,c2);return g;
 }
+function edDrawImg(x,W,H,sticker){
+  const I=edIm,sw=edSrc.width,sh=edSrc.height;
+  const base=I.bg?Math.max(W/sw,H/sh):Math.min(W*.8/sw,H*.8/sh),k=base*I.s/100;
+  let w=sw*k,h=sh*k;const cap=Math.max(W,H)*3,f=Math.max(w,h)>cap?cap/Math.max(w,h):1;
+  const ow=Math.max(2,Math.round(w*f)),oh=Math.max(2,Math.round(h*f));
+  const oc=document.createElement('canvas');oc.width=ow;oc.height=oh;const o=oc.getContext('2d');
+  const path=()=>{
+    if(I.shape===1){o.beginPath();o.arc(ow/2,oh/2,Math.min(ow,oh)/2,0,Math.PI*2)}
+    else if(I.shape===2)edRR(o,0,0,ow,oh,Math.min(ow,oh)*.18);
+    else{o.beginPath();o.rect(0,0,ow,oh)}
+  };
+  o.save();path();o.clip();
+  if('filter' in o)o.filter='grayscale('+I.g+'%) brightness('+I.b+'%) contrast('+I.c+'%) saturate('+I.sa+'%) blur('+(I.bl*ow/500).toFixed(2)+'px)';
+  o.drawImage(edSrc,0,0,ow,oh);o.restore();
+  if(I.fw>0){o.save();path();o.clip();o.lineWidth=Math.min(ow,oh)*I.fw/100*2;o.strokeStyle=I.fc;o.stroke();o.restore()}
+  x.save();
+  if(sticker&&I.bg){edRR(x,0,0,W,H,W*.12);x.clip()}
+  x.translate(W/2+I.x*W,H/2+I.y*H);x.rotate(I.r*Math.PI/180);if(I.flip)x.scale(-1,1);
+  if(I.shadow){x.shadowColor='rgba(0,0,0,.5)';x.shadowBlur=W*.03;x.shadowOffsetY=W*.01}
+  x.drawImage(oc,-w/2,-h/2,w,h);x.restore();
+}
 function edDraw(cv,W,H,st,sample){
   const E=st||ed;
   cv.width=W;cv.height=H;const x=cv.getContext('2d');x.clearRect(0,0,W,H);
@@ -1072,7 +1178,8 @@ function edDraw(cv,W,H,st,sample){
     if(bgc.c.length>1)f=bgc.a==null?(()=>{const g=x.createLinearGradient(0,0,W,H);g.addColorStop(0,bgc.c[0]);g.addColorStop(1,bgc.c[1]);return g})():edGrad(x,W/2,H/2,W,H,bgc.a,bgc.c[0],bgc.c[1]);
     x.fillStyle=f;if(sticker){edRR(x,0,0,W,H,W*.12);x.fill()}else x.fillRect(0,0,W,H);
   }
-  const txt=edStyled(sample||E.text||'Ваш текст',E.uf),pad=W*.08,bw=W-2*pad,bh=H-2*pad;
+  if(E===ed&&edSrc&&edIm)edDrawImg(x,W,H,sticker);
+  const txt=edStyled(sample||E.text||((E===ed&&edSrc)?'':'Ваш текст'),E.uf),pad=W*.08,bw=W-2*pad,bh=H-2*pad;
   const fam=EDFAM[E.fam][1]+',"Noto Color Emoji","Apple Color Emoji","Segoe UI Emoji"';
   const font=n=>(E.italic?'italic ':'')+(E.bold?'700 ':'400 ')+Math.max(1,n)+'px '+fam;
   const wrap=n=>{
@@ -1091,13 +1198,15 @@ function edDraw(cv,W,H,st,sample){
     }
     return out;
   };
-  let lo=6,hi=Math.min(bh,W*.4)*E.size/100;
+  let lo=6,hi=Math.min(bh,W*.4);
   // слова не рвём, пока самое длинное помещается хотя бы при 30% от максимума
   x.font=font(100);let ww=1;for(const w of txt.split(/[\s\n]+/))ww=Math.max(ww,x.measureText(w).width);
   const fw=100*bw/ww;if(fw>=hi*.3)hi=Math.min(hi,fw);
   let lines=wrap(lo);
   if(hi>lo)for(let i=0;i<10;i++){const mid=(lo+hi)/2,L=wrap(mid);if(L.length*mid*1.2<=bh){lo=mid;lines=L}else hi=mid}
-  const fs=lo;x.font=font(fs);x.textBaseline='middle';
+  // процент размера считается от максимально возможного для этого текста
+  let fs=lo;if(E.size<100){fs=Math.max(6,lo*E.size/100);lines=wrap(fs)}
+  x.font=font(fs);x.textBaseline='middle';
   x.textAlign=['left','center','right'][E.align];
   const ax=E.align===0?pad:E.align===2?W-pad:W/2;
   const y0=(H-lines.length*fs*1.2)/2+fs*.6;
@@ -1113,10 +1222,10 @@ function edDraw(cv,W,H,st,sample){
 }
 function edPrev(){const cv=$('edcv');if(!cv)return;const[W,H]=edDims(false);edDraw(cv,W,H)}
 async function edSend(){
-  if(!ed.text.trim()){flash('Нет текста: нажмите «✎ Текст»');return}
+  if(!ed.text.trim()&&!edSrc){flash('Нет текста: нажмите «✎ Текст»');return}
   const sticker=ed.mode==='sticker',cv=document.createElement('canvas'),[W,H]=edDims(true);
   edDraw(cv,W,H);
-  const fb=edStyled(ed.text,ed.uf);
+  const fb=ed.text.trim()?edStyled(ed.text,ed.uf):'';
   if(native){
     let mime='image/png';
     if(!sticker&&native.acceptsMime&&native.acceptsMime('image/jpeg'))mime='image/jpeg';
@@ -1133,6 +1242,43 @@ async function edSend(){
   }catch(e){commit(fb);flash('Браузер не даёт скопировать картинку, вставлен текст')}
 }
 let edOpen=null,edDel=false;
+function edSetImage(img){
+  const w=img.naturalWidth||img.width,h=img.naturalHeight||img.height;
+  if(!w||!h){flash('Не удалось открыть картинку');return}
+  const k=Math.min(1,1600/Math.max(w,h)),c=document.createElement('canvas');
+  c.width=Math.max(1,Math.round(w*k));c.height=Math.max(1,Math.round(h*k));
+  c.getContext('2d').drawImage(img,0,0,c.width,c.height);
+  edSrc=c;edIm={s:100,x:0,y:0,r:0,flip:0,shape:0,bg:0,fw:0,fc:'#ffffff',shadow:0,g:0,b:100,c:100,sa:100,bl:0};
+  edView=null;ed.tab=3;edOpen=null;edSave();
+  if(page==='ed')render();
+}
+function edLoadUrl(u){const im=new Image();im.onload=()=>edSetImage(im);im.onerror=()=>flash('Не удалось открыть картинку');im.src=u}
+window.edPicked=u=>{edPending=true;edLoadUrl(u)};
+function edPick(){
+  if(native&&native.pickImage){edPending=true;native.pickImage();return}
+  const inp=document.createElement('input');inp.type='file';inp.accept='image/*';
+  inp.onchange=()=>{const f=inp.files&&inp.files[0];if(!f)return;const rd=new FileReader();rd.onload=()=>edLoadUrl(rd.result);rd.readAsDataURL(f)};
+  inp.click();
+}
+const galItems=()=>{if(native&&native.galList){try{const a=JSON.parse(native.galList());return Array.isArray(a)?a:[]}catch(e){}return[]}return galMem};
+function edFromSource(kind,it){
+  let u='';
+  try{
+    if(native){u=kind==='clip'?(native.cimgGet?native.cimgGet(it.id):''):(native.galGet?native.galGet(it.id):'')}
+    else u=it.full||it.thumb;
+  }catch(e){}
+  if(!u)u=it.thumb;
+  edLoadUrl(u);
+}
+function edSourceGrid(kind){
+  const items=kind==='clip'?cimgItems():galItems(),g=el('div',null,'cgrid srcgrid');
+  if(!items.length)g.appendChild(el('div',kind==='clip'?'В буфере нет картинок. Скопируйте картинку в любом приложении.':'В галерее пока пусто.','empty'));
+  items.forEach(it=>{
+    const c=el('button',null,'gi'),img=document.createElement('img');img.src=it.thumb;img.alt='';c.appendChild(img);
+    c.onclick=()=>{buzz();edFromSource(kind,it)};g.appendChild(c);
+  });
+  return g;
+}
 function hsv2hex(h,sa,v){sa/=100;v/=100;const f=n=>{const k=(n+h/60)%6;return v-v*sa*Math.max(0,Math.min(k,4-k,1))};const q=n=>Math.round(f(n)*255).toString(16).padStart(2,'0');return '#'+q(5)+q(3)+q(1)}
 function hex2hsv(hx){const n=parseInt(hx.slice(1),16),r=(n>>16)/255,g=(n>>8&255)/255,b=(n&255)/255,mx=Math.max(r,g,b),mn=Math.min(r,g,b),d=mx-mn;let h=0;if(d){if(mx===r)h=((g-b)/d+6)%6;else if(mx===g)h=(b-r)/d+2;else h=(r-g)/d+4;h*=60}return[Math.round(h)%360,mx?Math.round(d/mx*100):0,Math.round(mx*100)]}
 function edRange(min,max,val,on,done){
@@ -1162,15 +1308,35 @@ function buildEditor(){
   const box=el('div');box.id='ed';
   const main=el('div',null,'edrow');main.style.cssText='display:flex;gap:8px;flex:1;min-height:0';
   const pv=el('div',null,'edp'),cv=document.createElement('canvas');cv.id='edcv';pv.appendChild(cv);
+  const ptr=new Map();
+  const gest=()=>ed.tab===3&&edSrc&&edIm;
+  cv.addEventListener('pointerdown',e=>{if(!gest())return;e.preventDefault();try{cv.setPointerCapture(e.pointerId)}catch(x){}ptr.set(e.pointerId,[e.clientX,e.clientY])});
+  cv.addEventListener('pointermove',e=>{
+    if(!gest()||!ptr.has(e.pointerId))return;
+    const r=cv.getBoundingClientRect(),old=[...ptr.values()];
+    ptr.set(e.pointerId,[e.clientX,e.clientY]);
+    const nw=[...ptr.values()];
+    if(nw.length===1){edIm.x=Math.max(-1.5,Math.min(1.5,edIm.x+(nw[0][0]-old[0][0])/r.width));edIm.y=Math.max(-1.5,Math.min(1.5,edIm.y+(nw[0][1]-old[0][1])/r.height))}
+    else if(nw.length>=2){
+      const d0=Math.hypot(old[0][0]-old[1][0],old[0][1]-old[1][1])||1,d1=Math.hypot(nw[0][0]-nw[1][0],nw[0][1]-nw[1][1])||1;
+      const a0=Math.atan2(old[1][1]-old[0][1],old[1][0]-old[0][0]),a1=Math.atan2(nw[1][1]-nw[0][1],nw[1][0]-nw[0][0]);
+      edIm.s=Math.max(10,Math.min(400,edIm.s*d1/d0));
+      let da=(a1-a0)*180/Math.PI;if(da>180)da-=360;if(da<-180)da+=360;
+      edIm.r=Math.max(-180,Math.min(180,edIm.r+da));
+    }
+    edPrev();
+  });
+  const up=e=>{if(ptr.delete(e.pointerId)&&!ptr.size&&edPanelRef)edPanelRef()};
+  cv.addEventListener('pointerup',up);cv.addEventListener('pointercancel',up);
   const right=el('div',null,'edr'),seg=el('div',null,'seg'),pan=el('div',null,'edc');
-  const TABS=['Шрифт','Цвет','Фон','Контур','Вид','★'];
+  const TABS=['Шрифт','Цвет','Фон','Картинка','Контур','Вид','★'];
   const chip=(label,sel,fn,cls)=>{const b=el('button',label,(sel?'sel ':'')+(cls||''));b.onclick=()=>{buzz();fn()};return b};
   const upd=()=>{edSave();edPrev();panel()};
   const lab=t=>pan.appendChild(el('div',t,'lab'));
   const row=(...c)=>{const w=el('div',null,'wrap');c.forEach(x=>w.appendChild(x));pan.appendChild(w);return w};
   const angle=(get,set)=>{const l=el('div','Угол: '+get()+'°','lab');pan.appendChild(l);pan.appendChild(edRange(0,359,get(),v=>{set(v);l.textContent='Угол: '+v+'°';edPrev()},()=>edSave()))};
   function panel(){
-    pan.textContent='';
+    pan.textContent='';cv.style.touchAction=gest()?'none':'';
     seg.querySelectorAll('button').forEach((b,i)=>b.classList.toggle('on',i===ed.tab));
     if(ed.tab===0){
       lab('Шрифт');
@@ -1224,6 +1390,45 @@ function buildEditor(){
         pan.appendChild(colorPicker(()=>ed.bgc.c[k],hx=>{ed.bgc.c[k]=hx;edPrev()}));
       }
     }else if(ed.tab===3){
+      const sl=(name,mn,mx,get,set,unit)=>{
+        const l=el('div',name+': '+get()+unit,'lab');pan.appendChild(l);
+        pan.appendChild(edRange(mn,mx,get(),v=>{set(v);l.textContent=name+': '+v+unit;edPrev()},()=>{}));
+      };
+      if(!edSrc){
+        lab('Картинка на стикер или фото');
+        row(chip('📋 Из буфера',edView==='clip',()=>{edView=edView==='clip'?null:'clip';panel()}),
+            chip('🖼 Из галереи',edView==='gal',()=>{edView=edView==='gal'?null:'gal';panel()}),
+            chip('📁 Файл…',false,edPick));
+        if(edView)pan.appendChild(edSourceGrid(edView));
+      }else{
+        lab('Двигайте картинку пальцем по превью, двумя пальцами меняйте размер и поворот');
+        row(chip('Заменить',false,()=>{edSrc=null;edView='clip';upd()}),
+            chip('Убрать',false,()=>{edSrc=null;edIm=null;edView=null;upd()}),
+            chip('Сброс',false,()=>{Object.assign(edIm,{s:100,x:0,y:0,r:0});upd()}));
+        row(chip('На весь фон',!!edIm.bg,()=>{edIm.bg^=1;edIm.x=0;edIm.y=0;upd()}),chip('Отразить',!!edIm.flip,()=>{edIm.flip^=1;upd()}));
+        lab('Форма');
+        row(chip('Без',edIm.shape===0,()=>{edIm.shape=0;upd()}),chip('Круг',edIm.shape===1,()=>{edIm.shape=1;upd()}),chip('Скругл.',edIm.shape===2,()=>{edIm.shape=2;upd()}));
+        sl('Масштаб',10,400,()=>Math.round(edIm.s),v=>{edIm.s=v},'%');
+        sl('Поворот',-180,180,()=>Math.round(edIm.r),v=>{edIm.r=v},'°');
+        lab('Рамка и тень');
+        row(chip('Рамка',edIm.fw>0,()=>{edIm.fw=edIm.fw>0?0:4;upd()}),chip('Тень',!!edIm.shadow,()=>{edIm.shadow^=1;upd()}));
+        if(edIm.fw>0){
+          sl('Толщина рамки',1,20,()=>edIm.fw,v=>{edIm.fw=v},'%');
+          const b1=chip('',edIm.fc==='#ffffff',()=>{edIm.fc='#ffffff';upd()},'col'),b2=chip('',edIm.fc==='#000000',()=>{edIm.fc='#000000';upd()},'col');
+          b1.style.background='#fff';b2.style.background='#000';
+          const my=chip('＋',edOpen==='f'||(edIm.fc!=='#ffffff'&&edIm.fc!=='#000000'),()=>{edOpen=edOpen==='f'?null:'f';panel()},'col');
+          row(b1,b2,my);
+          if(edOpen==='f')pan.appendChild(colorPicker(()=>edIm.fc,hx=>{edIm.fc=hx;edPrev()}));
+        }
+        lab('Фильтры');
+        sl('Чёрно-белый',0,100,()=>edIm.g,v=>{edIm.g=v},'%');
+        sl('Яркость',40,180,()=>edIm.b,v=>{edIm.b=v},'%');
+        sl('Контраст',40,180,()=>edIm.c,v=>{edIm.c=v},'%');
+        sl('Насыщенность',0,250,()=>edIm.sa,v=>{edIm.sa=v},'%');
+        sl('Размытие',0,20,()=>edIm.bl,v=>{edIm.bl=v},'');
+        row(chip('Сбросить фильтры',false,()=>{Object.assign(edIm,{g:0,b:100,c:100,sa:100,bl:0});upd()}));
+      }
+    }else if(ed.tab===4){
       lab('Контур и тень');
       row(chip('Контур',!!ed.stroke,()=>{ed.stroke^=1;upd()}),chip('Тень',!!ed.shadow,()=>{ed.shadow^=1;upd()}));
       if(ed.stroke){
@@ -1236,7 +1441,7 @@ function buildEditor(){
         row(chip('Авто',ed.sc==='auto',()=>{ed.sc='auto';edOpen=null;upd()}),b1,b2,my);
         if(edOpen==='s'&&ed.sc!=='auto')pan.appendChild(colorPicker(()=>ed.sc,hx=>{ed.sc=hx;edPrev()}));
       }
-    }else if(ed.tab===4){
+    }else if(ed.tab===5){
       const l=el('div','Размер текста: '+ed.size+'%','lab');pan.appendChild(l);
       pan.appendChild(edRange(30,100,ed.size,v=>{ed.size=v;l.textContent='Размер текста: '+v+'%';edPrev()},()=>edSave()));
       row(chip('100% (макс.)',ed.size===100,()=>{ed.size=100;upd()}),chip('70%',ed.size===70,()=>{ed.size=70;upd()}),chip('50%',ed.size===50,()=>{ed.size=50;upd()}));
@@ -1275,7 +1480,7 @@ function buildEditor(){
     key(ed.mode==='sticker'?'Стикер':'Фото',()=>{ed.mode=ed.mode==='sticker'?'photo':'sticker';if(ed.mode==='photo'&&!ed.bg)ed.bg=3;edSave();render()},{cls:'fn',w:230}),
     key('Отправить ›',edSend,{cls:'fn ed',w:290}));
   box.appendChild(r);
-  panel();setTimeout(edPrev,0);
+  edPanelRef=panel;panel();setTimeout(edPrev,0);
   return box;
 }
 
@@ -1616,18 +1821,25 @@ function buildList(id,groups){
 
 /* ---------- миксы эмодзи: два эмодзи в один стикер ---------- */
 let mixOn=false,mixA='',mixB='',mixPickB=false,mixStyle=+store('mixstyle')||0;
+const mixNew=()=>({a:{dx:0,dy:0,s:1,r:0},b:{dx:0,dy:0,s:1,r:0}});
+let mixCfg=mixNew(),mixKey='',mixSel='a';
 const MIXS=['Наложение','Половинки','Вокруг','Слияние','Дуэт','Наклон','Корона','Рамка','Диагональ','Стопка','Конфетти','Маска','Тень','Три в ряд'];
 if(!(mixStyle>=0&&mixStyle<MIXS.length))mixStyle=0;
 const MIXP=['❤️','🔥','😂','😍','😭','🥰','😎','🤔','💀','✨','💩','🌈','👑','🎉','🌹','☁️','⭐','🍕','🐱','👻','🤡','🥺','😈','👽','🍓','☀️','🌙','💋','💯','🎈','🦄','🌸'];
 const MIXF=['😂','😍','😭','🥰','😎','🥺','😈','🤡','💀','👻','🤮','🥵','🥶','😱','🤯','😴'];
 function mixPartners(a){
   const face=(EMOJI['Смайлы']||[]).includes(a);
-  return (face?MIXF.concat(MIXP):MIXP.concat(MIXF)).filter((x,i,arr)=>x!==a&&arr.indexOf(x)===i).slice(0,36);
+  return [a].concat((face?MIXF.concat(MIXP):MIXP.concat(MIXF)).filter((x,i,arr)=>x!==a&&arr.indexOf(x)===i)).slice(0,36);
 }
-function mixDraw(cv,a,b,style,S){
+function mixDraw(cv,a,b,style,S,cfg){
   cv.width=cv.height=S;const x=cv.getContext('2d');x.clearRect(0,0,S,S);
   x.textAlign='center';x.textBaseline='middle';
-  const put=(t,cx,cy,px,alpha,rot)=>{x.save();x.globalAlpha=alpha==null?1:alpha;x.translate(cx,cy);if(rot)x.rotate(rot*Math.PI/180);x.font=px+'px "Noto Color Emoji","Apple Color Emoji","Segoe UI Emoji",sans-serif';x.fillText(t,0,px*.06);x.restore()};
+  // a и b — метки ролей, сами эмодзи (в том числе одинаковые) подставляются в put
+  const RA=a,RB=b;a={k:'a'};b={k:'b'};
+  const put=(t,cx,cy,px,alpha,rot)=>{
+    const txt=t.k==='a'?RA:RB,c=cfg&&cfg[t.k];
+    if(c){cx+=c.dx*S;cy+=c.dy*S;px*=c.s;rot=(rot||0)+c.r}
+    x.save();x.globalAlpha=alpha==null?1:alpha;x.translate(cx,cy);if(rot)x.rotate(rot*Math.PI/180);x.font=px+'px "Noto Color Emoji","Apple Color Emoji","Segoe UI Emoji",sans-serif';x.fillText(txt,0,px*.06);x.restore()};
   const glow=()=>{x.shadowColor='rgba(255,255,255,.95)';x.shadowBlur=S*.03};
   if(style===0){glow();put(a,S*.46,S*.46,S*.7);put(b,S*.76,S*.76,S*.38)}
   else if(style===1){
@@ -1656,16 +1868,16 @@ function mixDraw(cv,a,b,style,S){
 function mixTap(c){
   buzz();
   if(!mixA)mixA=c;
-  else if(c===mixA&&!mixB)mixA='';
   else mixB=c;
   drawSug();
 }
 function mixSend(a,b){
-  const cv=document.createElement('canvas');mixDraw(cv,a,b,mixStyle,512);
+  const cv=document.createElement('canvas');mixDraw(cv,a,b,mixStyle,512,mixCfg);
   sendCanvas(cv,a+b,true);
 }
 function mixCanvas(a,b,S){const cv=document.createElement('canvas');mixDraw(cv,a,b,mixStyle,S);cv.style.cssText='width:36px;height:36px;display:block';return cv}
 function drawMix(){
+  if(mixKey!==mixA+'|'+mixB){mixKey=mixA+'|'+mixB;mixCfg=mixNew()}
   const e=$('sug');e.textContent='';e.classList.add('on','es');$('bar').style.visibility='hidden';
   const slot=(t,fn)=>{const b=el('button',t);b.style.cssText='flex:0 0 11%;font-size:26px;padding:0;background:none';b.onclick=()=>{buzz();fn()};return b};
   const st=el('button',MIXS[mixStyle]);st.style.cssText='flex:0 0 22%;font-size:calc(36*var(--u))';
@@ -1675,10 +1887,12 @@ function drawMix(){
   if(mixB){
     MIXS.forEach((nm,i)=>{
       const go=el('button',null,'mixc');go.title=nm;
-      const cv=document.createElement('canvas');mixDraw(cv,mixA,mixB,i,84);cv.style.cssText='width:40px;height:40px;display:block';
+      const cv=document.createElement('canvas');mixDraw(cv,mixA,mixB,i,84,mixCfg);cv.style.cssText='width:40px;height:40px;display:block';
       go.appendChild(cv);go.onclick=()=>{buzz();mixStyle=i;store('mixstyle',i);mixSend(mixA,mixB)};rs.appendChild(go);
     });
-    e.append(slot(mixA,()=>{mixA=mixB;mixB='';drawSug()}),slot(mixB,()=>{mixB='';drawSug()}),rs,x);
+    const tune=slot('✏️',()=>{page='mx';render()});tune.title='Положение и размер';
+    tune.classList.add('mxtune');tune.appendChild(el('i','✨'));
+    e.append(slot(mixA,()=>{mixA=mixB;mixB='';drawSug()}),slot(mixB,()=>{mixB='';drawSug()}),tune,rs,x);
   }else{
     const dice=el('button','🎲');dice.onclick=()=>{buzz();const p=mixPartners(mixA);mixB=p[Math.random()*p.length|0];mixStyle=Math.random()*MIXS.length|0;drawSug()};
     rs.appendChild(dice);
@@ -1688,6 +1902,62 @@ function drawMix(){
     });
     e.append(slot(mixA,()=>{mixA='';drawSug()}),st,rs,x);
   }
+}
+
+
+function buildMixEd(){
+  const box=el('div');box.id='ed';
+  const main=el('div',null,'edrow');main.style.cssText='display:flex;gap:8px;flex:1;min-height:0';
+  const pv=el('div',null,'edp'),cv=document.createElement('canvas');cv.id='mxcv';cv.style.touchAction='none';pv.appendChild(cv);
+  const draw=()=>mixDraw(cv,mixA,mixB,mixStyle,360,mixCfg);
+  const ptr=new Map(),clampN=(v,a,b)=>Math.max(a,Math.min(b,v));
+  cv.addEventListener('pointerdown',e=>{e.preventDefault();try{cv.setPointerCapture(e.pointerId)}catch(x){}ptr.set(e.pointerId,[e.clientX,e.clientY])});
+  cv.addEventListener('pointermove',e=>{
+    if(!ptr.has(e.pointerId))return;
+    const r=cv.getBoundingClientRect(),old=[...ptr.values()],c=mixCfg[mixSel];
+    ptr.set(e.pointerId,[e.clientX,e.clientY]);const nw=[...ptr.values()];
+    if(nw.length===1){c.dx=clampN(c.dx+(nw[0][0]-old[0][0])/r.width,-.6,.6);c.dy=clampN(c.dy+(nw[0][1]-old[0][1])/r.height,-.6,.6)}
+    else{
+      const d0=Math.hypot(old[0][0]-old[1][0],old[0][1]-old[1][1])||1,d1=Math.hypot(nw[0][0]-nw[1][0],nw[0][1]-nw[1][1])||1;
+      const a0=Math.atan2(old[1][1]-old[0][1],old[1][0]-old[0][0]),a1=Math.atan2(nw[1][1]-nw[0][1],nw[1][0]-nw[0][0]);
+      c.s=clampN(c.s*d1/d0,.2,2.5);
+      let da=(a1-a0)*180/Math.PI;if(da>180)da-=360;if(da<-180)da+=360;c.r=clampN(c.r+da,-180,180);
+    }
+    draw();
+  });
+  const up=e=>{if(ptr.delete(e.pointerId)&&!ptr.size)panel()};
+  cv.addEventListener('pointerup',up);cv.addEventListener('pointercancel',up);
+  const right=el('div',null,'edr'),seg=el('div',null,'seg'),pan=el('div',null,'edc');
+  const chip=(label,fn)=>{const b=el('button',label);b.onclick=()=>{buzz();fn()};return b};
+  const tabs=[['a','1 '+mixA],['b','2 '+mixB]];
+  tabs.forEach(([k,t])=>{const b=el('button',t);b.onclick=()=>{buzz();mixSel=k;panel()};seg.appendChild(b)});
+  function panel(){
+    pan.textContent='';
+    seg.querySelectorAll('button').forEach((b,i)=>b.classList.toggle('on',tabs[i][0]===mixSel));
+    const c=mixCfg[mixSel];
+    const sl=(name,min,max,get,set,fmt)=>{
+      const l=el('div',name+': '+fmt(get()),'lab');pan.appendChild(l);
+      pan.appendChild(edRange(min,max,get(),v=>{set(v);l.textContent=name+': '+fmt(v);draw()}));
+    };
+    sl('Размер',20,250,()=>Math.round(c.s*100),v=>{c.s=v/100},v=>v+'%');
+    sl('Влево — вправо',-60,60,()=>Math.round(c.dx*100),v=>{c.dx=v/100},v=>v);
+    sl('Вверх — вниз',-60,60,()=>Math.round(c.dy*100),v=>{c.dy=v/100},v=>v);
+    sl('Поворот',-180,180,()=>Math.round(c.r),v=>{c.r=v},v=>v+'°');
+    const w=el('div',null,'wrap');
+    w.append(
+      chip('⇄ Поменять местами',()=>{const t=mixA;mixA=mixB;mixB=t;const q=mixCfg.a;mixCfg.a=mixCfg.b;mixCfg.b=q;mixKey=mixA+'|'+mixB;tabs[0][1]='1 '+mixA;tabs[1][1]='2 '+mixB;seg.children[0].textContent=tabs[0][1];seg.children[1].textContent=tabs[1][1];draw();panel()}),
+      chip('Стиль: '+MIXS[mixStyle],()=>{mixStyle=(mixStyle+1)%MIXS.length;store('mixstyle',mixStyle);draw();panel()}),
+      chip('Сбросить',()=>{mixCfg=mixNew();draw();panel()}));
+    pan.appendChild(w);
+  }
+  right.append(seg,pan);main.append(pv,right);box.appendChild(main);
+  const r=el('div',null,'row');r.style.flex='0 0 19%';
+  r.append(
+    key('‹ Назад',()=>{page='emoji';render()},{cls:'fn',w:230}),
+    key('Отправить ›',()=>{mixSend(mixA,mixB)},{cls:'fn ed',w:290}));
+  box.appendChild(r);
+  draw();panel();
+  return box;
 }
 
 // ---- переводчик ----
@@ -1858,7 +2128,7 @@ function buildSettings(){
   toggle(box,'dblspace','Двойной пробел ставит точку');
   toggle(box,'numrow','Ряд цифр',null,()=>{});
   toggle(box,'suggest','Подсказки слов','Над клавишами; выученные слова хранятся только на устройстве',v=>{if(!v){sugClear()}});
-  const fg=el('button',null,'card');fg.append(el('span','Забыть выученные слова'));fg.onclick=()=>{learned={};store('learned','{}');sugClear();flash('Готово')};box.appendChild(fg);
+  const fg=el('button',null,'card');fg.append(el('span','Забыть выученные слова'));fg.onclick=()=>{learned={};bg={};prevW='';store('learned','{}');store('bigrams','{}');sugClear();flash('Готово')};box.appendChild(fg);
   head('Инструменты (страница !#1, раздел 3/3)');
   toggle(box,'phrases','Быстрые фразы','Свои шаблоны текста вставляются одним нажатием');
   toggle(box,'repl','Замены слов','Слово-сокращение заменяется вашим текстом при пробеле');
@@ -1994,6 +2264,7 @@ function render(){
   document.querySelectorAll('.pop').forEach(p=>p.remove());
   const m=$('main');m.textContent='';
   if(page==='ed'){m.appendChild(buildEditor());return}
+  if(page==='mx'){if(!mixA||!mixB){page='emoji';render();return}m.appendChild(buildMixEd());return}
   if(['s3','ph','rp','pr','gal'].includes(page)){m.appendChild(buildToolPage());toolNav(m);return}
   if(page==='holds'){m.appendChild(buildHolds());return}
   if(page==='tr'){m.appendChild(buildTranslator());return}
@@ -2117,6 +2388,7 @@ function onShow(restarting){
   resetTransient();
   // при каждом показе клавиатуры возвращаем основную раскладку, чтобы картинка и области нажатия совпадали
   page='abc';combo=false;tray=[];
+  if(edPending&&edSrc){edPending=false;page='ed'}
   render();repaint();
   if(opt.clipon)clipSync();
 }

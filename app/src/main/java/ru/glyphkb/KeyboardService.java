@@ -121,6 +121,14 @@ public class KeyboardService extends InputMethodService {
     }
 
     // Вызывается после подтверждения блокировки экрана
+    // Картинка, выбранная в системном выборе для редактора стикеров
+    static void onPicked(final String dataUrl) {
+        final KeyboardService s = current;
+        if (s != null && s.web != null) {
+            s.ui.post(() -> s.js("window.edPicked && edPicked(" + JSONObject.quote(dataUrl) + ")"));
+        }
+    }
+
     static void onUnlocked() {
         KeyboardService s = current;
         if (s != null && s.web != null) {
@@ -984,6 +992,40 @@ public class KeyboardService extends InputMethodService {
             try {
                 deliverImage(readAll(new File(galDir(), id)), id.endsWith(".jpg") ? "image/jpeg" : "image/png", "");
             } catch (Exception ignored) { }
+        }
+
+        // Полная картинка для редактора: из буфера или из галереи (data: URL)
+        @JavascriptInterface
+        public String cimgGet(final String id) {
+            if (secure || !cimgOk(id)) return "";
+            try {
+                return "data:" + (id.endsWith(".jpg") ? "image/jpeg" : "image/png") + ";base64,"
+                        + Base64.encodeToString(readAll(new File(cimgDir(), id)), Base64.NO_WRAP);
+            } catch (Exception e) {
+                return "";
+            }
+        }
+
+        @JavascriptInterface
+        public String galGet(final String id) {
+            if (secure || !galOk(id)) return "";
+            try {
+                return "data:" + (id.endsWith(".jpg") ? "image/jpeg" : "image/png") + ";base64,"
+                        + Base64.encodeToString(readAll(new File(galDir(), id)), Base64.NO_WRAP);
+            } catch (Exception e) {
+                return "";
+            }
+        }
+
+        // Выбор картинки с телефона (системный выбор файла)
+        @JavascriptInterface
+        public void pickImage() {
+            if (secure) return;
+            ui.post(() -> {
+                Intent open = new Intent(KeyboardService.this, PickActivity.class);
+                open.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+                startActivity(open);
+            });
         }
 
         // ---- Картинки в буфере обмена ----
